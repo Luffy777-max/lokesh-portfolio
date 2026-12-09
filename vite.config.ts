@@ -21,11 +21,12 @@ export default defineConfig({
     allowedHosts: true,
   },
   build: {
-    chunkSizeWarningLimit: 600,
+    target: 'es2022',
+    // three.js streams in with the lazily loaded canvas, so the entry stays small.
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
         manualChunks: {
-          three: ['three'],
           vendor: ['react', 'react-dom', 'lucide-react'],
         },
       },

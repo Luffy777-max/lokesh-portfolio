@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -8,84 +8,136 @@ import {
   Printer,
   X,
 } from 'lucide-react';
-import { CP_PROFILES, PROFILE_DATA, PROJECTS_DATA } from '../../config/portfolioData';
+import {
+  CP_PROFILES,
+  CP_VERIFICATION_NOTE,
+  KEYCAP_SKILLS,
+  PROFILE_DATA,
+  PROJECTS_DATA,
+  SKILL_LEVEL_LABEL,
+} from '../../config/portfolioData';
+import { SkillLevel } from '../../types/portfolio';
+import { copyToClipboard } from '../../utils/clipboard';
+import { useDialog } from '../../hooks/useDialog';
 
 interface RecruiterBriefModalProps {
   open: boolean;
   onClose: () => void;
 }
 
+const LEVELS: SkillLevel[] = ['core', 'familiar', 'exploring'];
+
+const byLevel = (level: SkillLevel) =>
+  KEYCAP_SKILLS.filter((skill) => skill.level === level).map((skill) => skill.name);
+
+function plainTextSummary() {
+  const work = PROJECTS_DATA.map(
+    (project) =>
+      `- ${project.title}${project.liveUrl ? ` (${project.liveUrl})` : ''}\n  ${project.summary}`
+  ).join('\n');
+
+  return [
+    `${PROFILE_DATA.name.toUpperCase()} — ${PROFILE_DATA.role}`,
+    `${PROFILE_DATA.fullInstitution}`,
+    `${PROFILE_DATA.availability}`,
+    `Email: ${PROFILE_DATA.email}`,
+    `GitHub: ${PROFILE_DATA.links.github}`,
+    `LinkedIn: ${PROFILE_DATA.links.linkedin}`,
+    '',
+    'STACK',
+    `- Core: ${byLevel('core').join(', ')}`,
+    `- Familiar: ${byLevel('familiar').join(', ')}`,
+    `- Exploring: ${byLevel('exploring').join(', ')}`,
+    '',
+    'COMPETITIVE PROGRAMMING',
+    ...CP_PROFILES.map(
+      (cp) => `- ${cp.platform} @${cp.handle}: ${cp.stat} (${cp.rank})`
+    ),
+    '',
+    'SELECTED WORK',
+    work,
+  ].join('\n');
+}
+
+/** A one-screen snapshot a recruiter can read, copy or print. */
 export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
   open,
   onClose,
 }) => {
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const panelRef = useDialog({ open, onClose, initialFocusRef: closeRef });
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   if (!open) return null;
 
-  const plainTextSummary = `LOKESH AGARWAL — Software Development Engineer (SDE)
-Institution: ${PROFILE_DATA.fullInstitution}
-Status: ${PROFILE_DATA.availability}
-Email: ${PROFILE_DATA.email}
-GitHub: ${PROFILE_DATA.links.github}
-LinkedIn: ${PROFILE_DATA.links.linkedin}
-Codeforces: ${PROFILE_DATA.links.codeforces} | LeetCode: ${PROFILE_DATA.links.leetcode}
-
-CORE TECHNICAL STACK:
-- Languages: C++20, TypeScript, JavaScript (ES2024), Python, C, Java
-- Frontend: React 19, Next.js, Redux Toolkit, Tailwind CSS v4, Three.js / WebGL
-- Backend & DB: Node.js, Express 5, MongoDB, PostgreSQL, MySQL, Redis
-- Cloud & Infra: AWS, Docker, Kubernetes, Playwright / Browserbase, Jenkins, Git
-
-FLAGSHIP SYSTEMS:
-1. Rank Pilot (${PROJECTS_DATA[0].liveUrl}) — React 19, TS, Express 5, MongoDB, Browserbase Playwright, Gemini AI. Async worker pipeline with 5m stale-job recovery, 06:00 UTC cron sweeps, atomic quota rollback, and 100% in-memory MongoDB integration tests.
-2. SkillHawk — Zero-dependency static security scanner for AI Agent SKILL.md manifests and MCP configurations.
-3. Apache Maven Shared Utils — Cross-platform Java OS process execution & non-deadlocking StreamPumper threads.`;
-
-  const copyBrief = async () => {
-    await navigator.clipboard.writeText(plainTextSummary);
-    setCopiedSummary(true);
-    setTimeout(() => setCopiedSummary(false), 2200);
-  };
-
-  const copyEmail = async () => {
-    await navigator.clipboard.writeText(PROFILE_DATA.email);
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2200);
+  const copy = async (text: string, which: 'summary' | 'email') => {
+    if (!(await copyToClipboard(text))) return;
+    if (which === 'summary') {
+      setCopiedSummary(true);
+    } else {
+      setCopiedEmail(true);
+    }
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedSummary(false);
+      setCopiedEmail(false);
+      copyTimerRef.current = null;
+    }, 2200);
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 sm:p-6 overflow-y-auto print:static print:block print:bg-white print:p-0"
       onClick={onClose}
     >
       <div
-        className="relative my-auto w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl studio-modal p-6 sm:p-8"
-        onClick={(e) => e.stopPropagation()}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="brief-title"
+        tabIndex={-1}
+        className="relative my-auto w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl studio-modal p-6 sm:p-8 focus:outline-none print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:p-0 print:shadow-none"
+        onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5 print:border-slate-300">
           <div>
-            <div className="font-mono text-xs text-emerald-300 mb-1.5">
+            <div className="font-mono text-xs text-emerald-300 mb-1.5 print:text-slate-600">
               ● {PROFILE_DATA.availability.toUpperCase()}
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            <h2
+              id="brief-title"
+              className="font-display text-2xl sm:text-3xl font-bold text-white print:text-slate-900"
+            >
               {PROFILE_DATA.name}
             </h2>
-            <p className="mt-1 text-sm text-slate-400 flex items-center gap-2">
-              <GraduationCap className="h-4 w-4 text-sky-300" />
-              <span>{PROFILE_DATA.fullInstitution}</span>
+            <p className="mt-1 text-sm text-slate-400 flex items-center gap-2 print:text-slate-600">
+              <GraduationCap className="h-4 w-4 text-sky-300 print:hidden" />
+              <span>
+                {PROFILE_DATA.role} · {PROFILE_DATA.fullInstitution}
+              </span>
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 print:hidden">
             <button
               type="button"
-              onClick={copyBrief}
+              onClick={() => copy(plainTextSummary(), 'summary')}
               className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-100 transition-colors cursor-pointer"
             >
-              {copiedSummary ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copiedSummary ? 'Copied Brief' : 'Copy Summary'}</span>
+              {copiedSummary ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              <span>{copiedSummary ? 'Copied brief' : 'Copy summary'}</span>
             </button>
             <button
               type="button"
@@ -96,8 +148,10 @@ FLAGSHIP SYSTEMS:
               <span>Print</span>
             </button>
             <button
+              ref={closeRef}
               type="button"
               onClick={onClose}
+              aria-label="Close the resume snapshot"
               className="rounded-full border border-white/10 bg-white/5 p-2 text-slate-400 hover:text-white cursor-pointer"
             >
               <X className="h-4 w-4" />
@@ -106,19 +160,23 @@ FLAGSHIP SYSTEMS:
         </div>
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-2xl border border-white/8 bg-white/[0.02] p-4 space-y-2 text-xs sm:text-sm text-slate-300">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-sky-300 mb-2">
-              Technical Stack
+          <div className="rounded-2xl border border-white/8 bg-white/[0.02] p-4 space-y-2 text-xs sm:text-sm text-slate-300 print:border-slate-300 print:bg-white print:text-slate-700">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-sky-300 mb-2 print:text-slate-500">
+              Technical stack
             </div>
-            <p><strong className="text-white">Languages:</strong> C++20, TypeScript, JS, Python, C, Java</p>
-            <p><strong className="text-white">Backend:</strong> Node.js, Express 5, MongoDB, PostgreSQL, Redis</p>
-            <p><strong className="text-white">Frontend:</strong> React 19, Next.js, Redux Toolkit, Three.js</p>
-            <p><strong className="text-white">Cloud:</strong> AWS, Docker, Kubernetes, Playwright, Jenkins</p>
+            {LEVELS.map((level) => (
+              <p key={level}>
+                <strong className="text-white print:text-slate-900">
+                  {SKILL_LEVEL_LABEL[level]}:
+                </strong>{' '}
+                {byLevel(level).join(', ')}
+              </p>
+            ))}
           </div>
 
-          <div className="rounded-2xl border border-white/8 bg-white/[0.02] p-4 space-y-2.5">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-sky-300 mb-2">
-              Competitive Programming
+          <div className="rounded-2xl border border-white/8 bg-white/[0.02] p-4 space-y-2.5 print:border-slate-300 print:bg-white">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-sky-300 mb-2 print:text-slate-500">
+              Competitive programming
             </div>
             {CP_PROFILES.map((cp) => (
               <a
@@ -126,49 +184,66 @@ FLAGSHIP SYSTEMS:
                 href={cp.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2 text-xs hover:border-white/25 transition-colors"
+                className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2 text-xs hover:border-white/25 transition-colors print:border-slate-300"
               >
-                <span className="font-medium text-white">
-                  {cp.platform} <span className="font-mono text-slate-400">@{cp.handle}</span>
+                <span className="font-medium text-white print:text-slate-900">
+                  {cp.platform}{' '}
+                  <span className="font-mono text-slate-400 print:text-slate-600">
+                    @{cp.handle}
+                  </span>
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-sky-300">
-                  {cp.stat} <ExternalLink className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 font-mono text-sky-300 print:text-slate-700">
+                  {cp.stat} <ExternalLink className="h-3 w-3 print:hidden" />
                 </span>
               </a>
             ))}
+            <p className="font-mono text-[11px] text-slate-400 print:text-slate-600">
+              {CP_VERIFICATION_NOTE}
+            </p>
           </div>
         </div>
 
-        <div className="mt-4 rounded-2xl border border-white/8 bg-white/[0.02] p-4 space-y-3">
-          <div className="font-mono text-[11px] uppercase tracking-wider text-sky-300">
-            Selected Systems Engineering
+        <div className="mt-4 rounded-2xl border border-white/8 bg-white/[0.02] p-4 space-y-3 print:border-slate-300 print:bg-white">
+          <div className="font-mono text-[11px] uppercase tracking-wider text-sky-300 print:text-slate-500">
+            Selected work
           </div>
-          {PROJECTS_DATA.slice(0, 3).map((p) => (
-            <div key={p.id} className="border-b border-white/6 last:border-none pb-3 last:pb-0">
+          {PROJECTS_DATA.map((project) => (
+            <div
+              key={project.id}
+              className="border-b border-white/6 last:border-none pb-3 last:pb-0 print:border-slate-200"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-display text-sm font-semibold text-white">{p.title}</span>
+                <span className="font-display text-sm font-semibold text-white print:text-slate-900">
+                  {project.title}
+                </span>
                 <div className="flex items-center gap-2 font-mono text-[11px]">
-                  {p.liveUrl && (
+                  {project.liveUrl && (
                     <a
-                      href={p.liveUrl}
+                      href={project.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-emerald-300 hover:underline inline-flex items-center gap-1"
+                      className="text-emerald-300 hover:underline inline-flex items-center gap-1 print:text-slate-700"
                     >
-                      Live <ExternalLink className="h-2.5 w-2.5" />
+                      {project.liveLabel ?? 'Live'}{' '}
+                      <ExternalLink className="h-2.5 w-2.5 print:hidden" />
                     </a>
                   )}
                   <a
-                    href={p.repoUrl}
+                    href={project.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-slate-300 hover:text-white inline-flex items-center gap-1"
+                    className="text-slate-300 hover:text-white inline-flex items-center gap-1 print:text-slate-700"
                   >
-                    Code <ExternalLink className="h-2.5 w-2.5" />
+                    Code <ExternalLink className="h-2.5 w-2.5 print:hidden" />
                   </a>
                 </div>
               </div>
-              <p className="mt-1 text-xs text-slate-400 leading-relaxed">{p.summary}</p>
+              <p className="mt-1 text-xs text-slate-400 leading-relaxed print:text-slate-600">
+                {project.summary}
+              </p>
+              <p className="mt-1 font-mono text-[10px] text-slate-500 print:text-slate-500">
+                {project.techStack.join(' · ')}
+              </p>
             </div>
           ))}
         </div>
@@ -176,18 +251,18 @@ FLAGSHIP SYSTEMS:
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            onClick={copyEmail}
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs text-white hover:bg-white/12 cursor-pointer"
+            onClick={() => copy(PROFILE_DATA.email, 'email')}
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs text-white hover:bg-white/12 cursor-pointer print:border-slate-400 print:bg-white print:text-slate-900"
           >
             {copiedEmail ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              <Check className="h-3.5 w-3.5 text-emerald-400 print:text-slate-700" />
             ) : (
-              <Mail className="h-3.5 w-3.5 text-sky-300" />
+              <Mail className="h-3.5 w-3.5 text-sky-300 print:text-slate-700" />
             )}
-            <span>{copiedEmail ? 'Email Copied!' : PROFILE_DATA.email}</span>
+            <span>{copiedEmail ? 'Email copied' : PROFILE_DATA.email}</span>
           </button>
 
-          <div className="flex items-center gap-3 text-xs font-medium text-slate-300">
+          <div className="flex items-center gap-3 text-xs font-medium text-slate-300 print:text-slate-700">
             <a
               href={PROFILE_DATA.links.linkedin}
               target="_blank"

@@ -19,3 +19,7 @@ Thumbs.db
 *.log
 *.local
 .vite/
+
+# Local verification scratch (screenshots + puppeteer driver)
+verify.mjs
+shots/

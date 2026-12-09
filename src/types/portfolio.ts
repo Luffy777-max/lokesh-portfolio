@@ -16,12 +16,16 @@ export type SkillCategory =
   | 'Backend & Data'
   | 'Cloud & Infra';
 
+/** core = used in shipped work, familiar = comfortable, exploring = learning. */
+export type SkillLevel = 'core' | 'familiar' | 'exploring';
+
 export interface KeycapSkill {
   id: string;
   keyLabel: string; // Short crisp keycap top legend (e.g. "C++", "TS", "React")
   keyBind: string; // Physical keyboard shortcut hint
   name: string;
   category: SkillCategory;
+  level: SkillLevel;
   accent: string;
   summary: string;
   proof: string;
@@ -58,6 +62,8 @@ export interface ProjectItem {
   techStack: string[];
   repoUrl: string;
   liveUrl?: string;
+  /** What the live link actually is, e.g. "Live App" or "API health". */
+  liveLabel?: string;
   accentColor: string;
   monitorCodeLines: string[];
   architecture: {
@@ -73,6 +79,7 @@ export interface CPProfile {
   handle: string;
   url: string;
   stat: string;
+  rank: string;
   focus: string;
   accent: string;
 }

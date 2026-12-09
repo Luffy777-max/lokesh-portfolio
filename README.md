@@ -2,8 +2,8 @@
 
 # Lokesh Agarwal — 3D Engineering Studio Portfolio
 
-**Minimalist Interactive 3D Software Development Engineer (SDE) Portfolio**  
-Built with React 19, TypeScript, Three.js (WebGL), Tailwind CSS v4, and WebAudio.
+**Minimalist interactive 3D portfolio**  
+React 19 · TypeScript 5.8 · Three.js (WebGL) · Tailwind CSS v4 · Vite 6
 
 [![React 19](https://img.shields.io/badge/React-19.1-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -18,159 +18,128 @@ Built with React 19, TypeScript, Three.js (WebGL), Tailwind CSS v4, and WebAudio
 
 ## Overview
 
-Most 3D developer portfolios fall into one of two traps: free-roam WebGL games that make it slow for SDE recruiters to find credentials, or dense walls of UI cards that completely obscure the 3D canvas.
+Most 3D developer portfolios fall into one of two traps: free-roam WebGL toys that make it slow for a recruiter to find credentials, or dense walls of cards that hide the 3D canvas completely.
 
-This portfolio unifies a **3D Developer Workstation**, a **Tactile 4×4 3D Mechanical Keycap Deck**, and **5-Chapter Cinematic Camera Choreography** inside one calm, high-contrast studio scene—leaving **~65% of the viewport open and directly interactive** at every scroll chapter while keeping recruiter scanability effortless.
+This portfolio puts a **3D developer workstation**, a **tactile 4×4 mechanical keycap deck** and **five camera chapters** inside one calm, high-contrast studio scene, and keeps every credential in readable DOM cards that never depend on WebGL being available.
 
-Zero external `.glb` models or audio files are required: every 3D beveled geometry, HiDPI monitor texture, keycap legend, and mechanical switch sound is procedurally generated at runtime.
-
----
-
-## Key Engineering Highlights
-
-### 1. Unified Three.js WebGL Studio (`src/components/three/`)
-- **Sculpted Beveled Workstation**: Procedural rounded-rectangle `ExtrudeGeometry` desk slab, brushed titanium legs, cantilevered warm-LED studio desk lamp (`SpotLight` + `PCFSoftShadowMap`), and matte studio platform.
-- **Dynamic HiDPI Dual 3D Monitors**:
-  - **Ultrawide Main System Monitor (`1024×512` `CanvasTexture`)**: Dynamically redraws live execution traces and node-edge system architecture topologies whenever you switch projects.
-  - **Portrait Runtime Monitor (`420×720` `CanvasTexture`)**: Displays a C++20 `while (alive)` engineering loop and contest verdict telemetry.
-- **Tactile 4×4 3D Mechanical Keycap Macro-Deck**:
-  - 16 sculpted 3D keycaps (`C++`, `TS`, `JS`, `PY`, `RCT`, `NXT`, `3D`, `CSS`, `NDE`, `MDB`, `SQL`, `RDS`, `AWS`, `DKR`, `PW`, `JVA`) with glowing under-switch stems.
-  - Real-time hover depression, click spring-rebound physics, physical keyboard bindings (`1–4`, `Q–R`, `A–F`, `Z–V`), and procedural WebAudio mechanical switch *thock* synthesis (`src/audio/mechanicalSwitchAudio.ts`).
-- **Live 3D Dijkstra Shortest-Path Graph Lattice**:
-  - 10 interconnected 3D icosahedral vertices beside a compute server monolith running a live weighted Dijkstra (`O((V + E) log V)`) shortest-path pulse in 3D space—click any 3D vertex sphere to route a new target live.
-- **Direct Raycast Picking + Projected 3D Hotspots**:
-  - Native smooth page scrolling works seamlessly alongside direct 3D raycast hover/click picking across keycaps, monitors, floating project tiles, and 3D graph vertices, plus `OrbitControls` **Free Cam** mode for 360° studio inspection.
-
-### 2. Recruiter-First SDE Tooling (`src/components/modals/`)
-- **Interactive System Topology Modal**: On-demand animated SVG packet-flow architecture inspector for distributed backend systems (e.g., **Rank Pilot** async Browserbase Playwright + Gemini AI worker pipeline & stale-job recovery watchdog).
-- **30-Second SDE Resume Snapshot**: Single-screen printable and 1-click copyable candidate summary covering IIIT Una education, production stack, competitive programming credentials, and flagship systems.
-- **`⌘K` / `Ctrl+K` Command Palette**: Keyboard-driven navigation across all 3D chapters, camera modes, resume actions, and external profiles.
+No `.glb` models or audio files are shipped: every bevelled mesh, monitor texture, keycap legend and switch sound is generated at runtime. Fonts are self-hosted through `@fontsource`, so the page makes no third-party request.
 
 ---
 
-## Page / Chapter Choreography
+## Key engineering highlights
 
-| Chapter | Station Focus | Camera Framing & Interactive Behavior |
+### 1. Three.js studio (`src/components/three/`)
+- **Sculpted workstation**: procedural rounded-box geometry, a warm desk lamp (`SpotLight` + `PCFSoftShadowMap`) and a matte studio platform.
+- **Two live Canvas2D monitors**: an ultrawide `1024×512` screen that redraws the selected project's code trace and topology, and a portrait screen with a C++20 loop. Textures are tagged sRGB and redrawn once the webfonts have loaded.
+- **16 sculpted keycaps** (`C++`, `TS`, `JS`, `PY`, `RCT`, `RDX`, `3D`, `CSS`, `NDE`, `MDB`, `SQL`, `TST`, `AWS`, `DKR`, `PW`, `GIT`) with hover depression, spring rebound, physical keyboard bindings (`1–4`, `Q–R`, `A–F`, `Z–V`) and a WebAudio switch *thock* (`src/audio/mechanicalSwitchAudio.ts`).
+- **Live 3D Dijkstra lattice**: 10 icosahedral vertices beside a server monolith. Click any vertex (or *New target*) to re-solve the shortest path and replay the wavefront. The solver (`dijkstraGraph3D.ts`) is a linear-scan Dijkstra, `O(V² + E)` — the right trade for ten nodes — and is deliberately free of three.js so the 2D chapters can import it without pulling the WebGL bundle.
+- **Raycast picking, projected hotspots and Free Cam**: hover/click picking runs only while the pointer is over the canvas; hotspot pins are projected every frame and written straight to the DOM (no React re-render per frame); `OrbitControls` powers a Free Cam mode.
+- **Resilience**: adaptive pixel ratio, a mobile quality tier (no MSAA, smaller shadow map, DPR ≤ 1.5), `webglcontextlost` handling, full resource disposal on unmount, `prefers-reduced-motion` support, and a text fallback when WebGL is unavailable.
+
+### 2. Recruiter-first tooling (`src/components/modals/`)
+- **System topology modal**: animated SVG packet-flow inspector for each project's architecture.
+- **30-second resume snapshot**: one screen with the stack grouped by honest level (core / familiar / exploring), competitive-programming profiles, selected work, copy-to-clipboard and a print stylesheet.
+- **`⌘K` / `Ctrl+K` command palette**: keyboard navigation across chapters, camera modes, resume actions and external profiles.
+- All three are real dialogs: `role="dialog"`, `aria-modal`, Escape to close, focus moved in, Tab trapped inside and focus restored on close.
+
+### 3. Accessibility and performance
+- Skip-proof semantics: `aria-current` on both chapter navs, labelled icon buttons, a `:focus-visible` ring, a polite live region for toasts.
+- Touch: the canvas sets `touch-action: pan-y` outside Free Cam so a phone can still scroll the page.
+- The 3D scene is lazy-loaded, so the first paint only ships the readable chapters.
+
+---
+
+## Chapters
+
+| Chapter | Station | Behaviour |
 | :--- | :--- | :--- |
-| **`01 Studio`** | Workstation Overview | Wide studio shot on center-right; floating 3D-to-2D spatial hotspot pins (`3D Keycap Deck`, `System Monitor`, `3D Graph Engine`); compact left intro card. |
-| **`02 Stack`** | 3D Keycap Macro-Deck | Isometric close-up on the 16 3D mechanical keycaps; click keys in 3D, tap the synced 4×4 mini grid, or press physical keyboard shortcuts. |
-| **`03 Work`** | Ultrawide 3D Monitor | UI card alternates to the right while the camera zooms into the Ultrawide 3D Monitor & 4 floating 3D project tiles on the left; includes **`Topology`** modal trigger. |
-| **`04 Algorithms`** | 3D Server & Graph | Camera glides right to the 3D compute monolith & 10-node Dijkstra lattice; showcases Codeforces (`@luffy_x`), LeetCode (`@lokesh_777`), and CodeChef (`@colony_goal_23`). |
-| **`05 Contact`** | Studio Horizon | High-altitude studio panorama with 1-click email copy (`lokeshagarwal7700@gmail.com`), direct mail launcher, and resume snapshot trigger. |
+| **`01 Studio`** | Workstation overview | Wide studio shot, projected hotspot pins, compact intro card. |
+| **`02 Stack`** | 3D keycap deck | Close-up on the 16 keycaps; click in 3D, tap the mini grid, or press the physical keys. |
+| **`03 Work`** | Ultrawide monitor | Camera moves to the monitor and the four floating project tiles; includes the **Topology** modal. |
+| **`04 Algorithms`** | Server & graph | The 10-node Dijkstra lattice plus Codeforces, LeetCode and CodeChef profiles. |
+| **`05 Contact`** | Studio horizon | Email copy, mail launcher, resume snapshot and command-palette triggers. |
 
 ---
 
-## Repository Structure
+## Repository structure
 
 ```text
 lokesh-portfolio/
+├── .github/workflows/ci.yml         # typecheck + build on push and PR
 ├── public/
-│   ├── favicon.svg                   # Custom LA vector brand icon
-│   └── robots.txt                    # Search crawler rules
+│   ├── 404.html                     # Real 404 page (the site has no client routes)
+│   ├── favicon.svg
+│   ├── og-cover.png                 # 1200×630 social preview
+│   └── robots.txt
 ├── src/
-│   ├── audio/
-│   │   └── mechanicalSwitchAudio.ts  # WebAudio mechanical switch sound synthesizer
+│   ├── audio/mechanicalSwitchAudio.ts
 │   ├── components/
-│   │   ├── layout/
-│   │   │   ├── ChapterRail.tsx       # Right-edge 01–05 camera chapter rail
-│   │   │   └── StudioHeader.tsx      # Floating top bar, Free Cam & sound controls
-│   │   ├── modals/
-│   │   │   ├── ArchitectureModal.tsx # Interactive distributed system topology modal
-│   │   │   ├── CommandPalette.tsx    # ⌘K / Ctrl+K developer command palette
-│   │   │   └── RecruiterBriefModal.tsx # Printable/copyable 30s SDE resume modal
-│   │   ├── overlays/
-│   │   │   └── SceneHotspotsOverlay.tsx # 3D-to-2D projected clickable spatial pins
-│   │   ├── sections/
-│   │   │   ├── HeroChapter.tsx       # Chapter 01: Workstation overview
-│   │   │   ├── StackChapter.tsx      # Chapter 02: Tactile 3D mechanical keycap stack
-│   │   │   ├── ProjectsChapter.tsx   # Chapter 03: Selected systems & live 3D monitor
-│   │   │   ├── AlgorithmsChapter.tsx # Chapter 04: Competitive programming & 3D Dijkstra
-│   │   │   └── ContactChapter.tsx    # Chapter 05: Direct contact & hiring uplink
-│   │   └── three/
-│   │       ├── StudioWorldCanvas.tsx # Core Three.js WebGL scene, lighting & raycasting
-│   │       ├── cameraChapters.ts     # 5-chapter camera keyframes & 3D hotspot anchors
-│   │       ├── dijkstraGraph3D.ts    # 3D graph vertices, edges & Dijkstra solver
-│   │       ├── geometryHelpers.ts    # Sculpted beveled 3D box generator
-│   │       └── proceduralTextures.ts # HiDPI Canvas2D textures for keycaps & monitors
+│   │   ├── layout/                  # StudioHeader, ChapterRail, error boundaries
+│   │   ├── modals/                  # ArchitectureModal, CommandPalette, RecruiterBriefModal
+│   │   ├── overlays/                # SceneHotspotsOverlay (imperative, zero re-renders)
+│   │   ├── sections/                # Hero, Stack, Projects, Algorithms, Contact
+│   │   └── three/                   # StudioWorldCanvas, cameraChapters, solver, textures
 │   ├── config/
-│   │   └── portfolioData.ts          # Single source of truth for profile, skills & projects
-│   ├── hooks/
-│   │   └── useActiveChapterObserver.ts # IntersectionObserver driving scroll camera chapters
-│   ├── styles/
-│   │   └── index.css                 # Tailwind CSS v4 tokens & frosted studio glass
-│   ├── types/
-│   │   └── portfolio.ts              # Strict TypeScript interfaces
-│   ├── App.tsx                       # Root application orchestrator
-│   └── main.tsx                      # React 19 entry point
-├── .gitignore                        # Node, Vite & editor ignore rules
-├── index.html                        # HTML entry with SEO & OpenGraph metadata
-├── LICENSE                           # MIT License
-├── netlify.toml                      # Zero-config Netlify SPA deployment settings
-├── package.json                      # Scripts & dependencies
-├── tsconfig.json                     # Strict TypeScript configuration
-├── vercel.json                       # Zero-config Vercel SPA deployment settings
-└── vite.config.ts                    # Vite bundler & manual vendor chunk splitting
+│   │   ├── portfolioData.ts         # Single source of truth for all content
+│   │   └── sceneHotspots.ts         # Hotspot anchors (three-free)
+│   ├── hooks/                       # useActiveChapterObserver, useDialog
+│   ├── styles/index.css             # Tailwind v4 tokens, glass, print + reduced motion
+│   ├── types/portfolio.ts
+│   ├── utils/                       # clipboard, hotspotStore
+│   ├── App.tsx
+│   └── main.tsx
+├── index.html                       # SEO, OpenGraph, Twitter card, JSON-LD Person
+├── netlify.toml                     # Build + security/cache headers
+├── vercel.json                      # Build + security/cache headers
+└── vite.config.ts
 ```
 
 ---
 
-## Getting Started Locally
+## Getting started
 
-### Prerequisites
-- **Node.js** `>= 20.x`
-- **npm** `>= 10.x`
-
-### Installation & Dev Server
+**Prerequisites:** Node.js `>= 20`, npm `>= 10`.
 
 ```bash
-# Install dependencies
 npm install
-
-# Start Vite development server with HMR
-npm run dev
-```
-
-### Type-Check & Production Build
-
-```bash
-# Run strict TypeScript check
-npm run typecheck
-
-# Build optimized production bundle into dist/
-npm run build
-
-# Preview production build locally
-npm run preview
+npm run dev        # Vite dev server with HMR
+npm run typecheck  # strict TypeScript
+npm run build      # tsc -b && vite build -> dist/
+npm run preview    # serve the production build
 ```
 
 ---
 
-## Customizing Portfolio Data
+## Customising the content
 
-All personal info, social handles, 16 mechanical keycap skills, projects, monitor code traces, system topology graphs, and competitive programming profiles live in a single typed file:
+Everything a recruiter reads lives in one typed file: [`src/config/portfolioData.ts`](./src/config/portfolioData.ts) — profile, 16 keycap skills (each with a `level` and a `proof` string), projects with their architecture graphs, and the competitive-programming profiles.
 
-- [`src/config/portfolioData.ts`](./src/config/portfolioData.ts)
+Content rules this repo follows, so the claims survive a click-through:
+
+- Only projects actually built by the author are listed; forks are not.
+- Skills carry an honest level: `core` (used in shipped work), `familiar`, `exploring`.
+- No combined "problems solved" total — the platforms count differently, so a sum would be checkable and wrong.
+- Competitive-programming figures are copied from the live profiles and linked.
 
 ---
 
 ## Deployment
 
-This repository includes zero-config deployment files for deploying directly from a **Private** or **Public** GitHub repository:
+The site is a single page with no client-side routes, so both configs ship **without** an SPA catch-all rewrite: unknown URLs return a real 404 instead of a soft-404 200.
 
-1. **Vercel (Recommended — Supports Private Repos Free)**:
-   - Visit [vercel.com/new](https://vercel.com/new) and import `Luffy777-max/lokesh-portfolio`.
-   - `vercel.json` automatically configures `vite`, `npm run build`, `dist`, SPA rewrites, and immutable asset cache headers.
-2. **Netlify (Supports Private Repos Free)**:
-   - Import `Luffy777-max/lokesh-portfolio` in Netlify; `netlify.toml` configures build and SPA redirects automatically.
+1. **Vercel** — import the repository; `vercel.json` sets the Vite framework, `npm run build`, `dist`, immutable asset caching and security headers.
+2. **Netlify** — import the repository; `netlify.toml` does the same.
+
+After the first deploy, make the social preview absolute: set `og:image` / `twitter:image` in `index.html` to the production origin, add `og:url` and `<link rel="canonical">`, and add the `Sitemap:` line to `public/robots.txt`.
 
 ---
 
 ## Author
 
-**Lokesh Agarwal** — IIIT Una  
-- GitHub: [@luffy777-max](https://github.com/luffy777-max)  
-- LinkedIn: [lokesh-agarwal-iiitu](https://www.linkedin.com/in/lokesh-agarwal-iiitu)  
-- Codeforces: [@luffy_x](https://codeforces.com/profile/luffy_x) • LeetCode: [@lokesh_777](https://leetcode.com/u/lokesh_777/) • CodeChef: [@colony_goal_23](https://www.codechef.com/users/colony_goal_23)  
+**Lokesh Agarwal** — IIIT Una
+- GitHub: [@luffy777-max](https://github.com/luffy777-max)
+- LinkedIn: [lokesh-agarwal-iiitu](https://www.linkedin.com/in/lokesh-agarwal-iiitu)
+- Codeforces: [@Luffy_x](https://codeforces.com/profile/Luffy_x) · LeetCode: [@lokesh_777](https://leetcode.com/u/lokesh_777/) · CodeChef: [@colony_goal_23](https://www.codechef.com/users/colony_goal_23)
 - Email: [lokeshagarwal7700@gmail.com](mailto:lokeshagarwal7700@gmail.com)
 
 ## License

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
-import { CP_PROFILES, PROFILE_DATA } from '../../config/portfolioData';
+import { CP_PROFILES, CP_VERIFICATION_NOTE, PROFILE_DATA } from '../../config/portfolioData';
 
 interface AlgorithmsChapterProps {
   algoStats: { targetNode: number; distance: number; hops: number };
@@ -40,18 +40,18 @@ export const AlgorithmsChapter: React.FC<AlgorithmsChapterProps> = ({
                 href={cp.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-2xl border border-white/8 bg-white/[0.025] px-4 py-3 hover:border-white/25 transition-colors group"
+                className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3 rounded-2xl border border-white/8 bg-white/[0.025] px-4 py-3 hover:border-white/25 transition-colors group"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: cp.accent }}
                     />
                     <span className="font-display text-sm font-semibold text-white">
                       {cp.platform}
                     </span>
-                    <span className="font-mono text-xs text-slate-400">
+                    <span className="truncate font-mono text-xs text-slate-400">
                       @{cp.handle}
                     </span>
                   </div>
@@ -59,20 +59,25 @@ export const AlgorithmsChapter: React.FC<AlgorithmsChapterProps> = ({
                     {cp.focus}
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 font-mono text-xs text-sky-300 group-hover:translate-x-0.5 transition-transform">
-                  {cp.stat}
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                <span className="shrink-0 sm:text-right font-mono text-xs text-sky-300 group-hover:translate-x-0.5 transition-transform">
+                  <span className="flex items-center gap-1 sm:justify-end">
+                    {cp.stat}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="block text-[10px] text-slate-500">{cp.rank}</span>
                 </span>
               </a>
             ))}
           </div>
 
-          <div className="mt-5 pt-4 border-t border-white/8 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-5 pt-4 border-t border-white/8 flex flex-wrap items-center justify-between gap-3">
             <div className="font-mono text-[11px] text-slate-400">
-              3D Dijkstra{' '}
-              <span className="text-emerald-300">v0 → v{algoStats.targetNode}</span> •
-              Cost <strong className="text-white">{algoStats.distance}</strong> (
-              {algoStats.hops} hops)
+              Dijkstra{' '}
+              <span className="text-emerald-300">v0 → v{algoStats.targetNode}</span> • cost{' '}
+              <strong className="text-white">
+                {Number.isFinite(algoStats.distance) ? algoStats.distance : '∞'}
+              </strong>{' '}
+              • {algoStats.hops} hops
             </div>
             <button
               type="button"
@@ -80,9 +85,13 @@ export const AlgorithmsChapter: React.FC<AlgorithmsChapterProps> = ({
               className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-400/10 px-3.5 py-1.5 font-mono text-[11px] text-sky-200 hover:bg-sky-400/20 transition-colors cursor-pointer"
             >
               <Sparkles className="h-3 w-3" />
-              <span>Route New Target</span>
+              <span>New target</span>
             </button>
           </div>
+
+          <p className="mt-3 font-mono text-[11px] text-slate-500">
+            {CP_VERIFICATION_NOTE}
+          </p>
         </div>
       </div>
     </section>

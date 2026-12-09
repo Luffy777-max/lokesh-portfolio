@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Cpu,
   Database,
@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { ArchNode, ProjectItem } from '../../types/portfolio';
+import { useDialog } from '../../hooks/useDialog';
 
 interface ArchitectureModalProps {
   project: ProjectItem | null;
@@ -25,18 +26,31 @@ const ROLE_ICON: Record<ArchNode['role'], React.ReactNode> = {
   external: <Server className="h-3.5 w-3.5 text-rose-300" />,
 };
 
+/** Keeps node labels inside the diagram box on narrow screens. */
+const clampPercent = (value: number) => Math.min(87, Math.max(12, value));
+
 export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
   project,
   onClose,
 }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useDialog({
+    open: project !== null,
+    onClose,
+    initialFocusRef: closeRef,
+  });
+
+  // A node selected in the previous project must not leak into the next one.
+  useEffect(() => {
+    setSelectedId(null);
+  }, [project?.id]);
 
   if (!project) return null;
 
-  const activeNode =
-    project.architecture.nodes.find((n) => n.id === selectedId) ||
-    project.architecture.nodes[1] ||
-    project.architecture.nodes[0];
+  const nodes = project.architecture.nodes;
+  const activeNode = nodes.find((n) => n.id === selectedId) ?? nodes[1] ?? nodes[0];
+  if (!activeNode) return null;
 
   return (
     <div
@@ -44,7 +58,12 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative my-auto w-full max-w-4xl rounded-3xl studio-modal p-6 sm:p-8"
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="architecture-title"
+        tabIndex={-1}
+        className="relative my-auto w-full max-w-5xl rounded-3xl studio-modal p-6 sm:p-8 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
@@ -53,7 +72,10 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
               <Network className="h-3.5 w-3.5" />
               <span>SYSTEM ARCHITECTURE TOPOLOGY</span>
             </div>
-            <h3 className="mt-1 font-display text-xl sm:text-2xl font-bold text-white">
+            <h3
+              id="architecture-title"
+              className="mt-1 font-display text-xl sm:text-2xl font-bold text-white"
+            >
               {project.title}
             </h3>
             <p className="mt-1 text-xs sm:text-sm text-slate-400">
@@ -61,8 +83,10 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
             </p>
           </div>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
+            aria-label="Close the architecture topology"
             className="rounded-full border border-white/10 bg-white/5 p-2 text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -71,35 +95,38 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
 
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-8 rounded-2xl border border-white/8 bg-[#05070d] overflow-x-auto">
-            <div className="relative min-w-[540px] h-[300px] p-4">
+            <div className="relative min-w-[600px] h-[320px] p-4">
               <svg
                 className="pointer-events-none absolute inset-0 h-full w-full"
                 viewBox="0 0 100 100"
                 preserveAspectRatio="none"
+                aria-hidden="true"
               >
                 {project.architecture.edges.map((edge, idx) => {
-                  const fromNode = project.architecture.nodes.find((n) => n.id === edge.from);
-                  const toNode = project.architecture.nodes.find((n) => n.id === edge.to);
+                  const fromNode = nodes.find((n) => n.id === edge.from);
+                  const toNode = nodes.find((n) => n.id === edge.to);
                   if (!fromNode || !toNode) return null;
                   const hi =
                     activeNode.id === fromNode.id || activeNode.id === toNode.id;
                   return (
-                    <g key={idx}>
+                    <g key={`${edge.from}-${edge.to}-${idx}`}>
                       <line
-                        x1={fromNode.x}
-                        y1={fromNode.y}
-                        x2={toNode.x}
-                        y2={toNode.y}
-                        stroke={hi ? '#7dd3fc' : 'rgba(148,163,184,0.2)'}
-                        strokeWidth={hi ? '0.6' : '0.35'}
+                        x1={clampPercent(fromNode.x)}
+                        y1={clampPercent(fromNode.y)}
+                        x2={clampPercent(toNode.x)}
+                        y2={clampPercent(toNode.y)}
+                        stroke={hi ? '#7dd3fc' : 'rgba(148,163,184,0.25)'}
+                        strokeWidth={hi ? 2 : 1.2}
+                        vectorEffect="non-scaling-stroke"
                       />
                       <line
-                        x1={fromNode.x}
-                        y1={fromNode.y}
-                        x2={toNode.x}
-                        y2={toNode.y}
+                        x1={clampPercent(fromNode.x)}
+                        y1={clampPercent(fromNode.y)}
+                        x2={clampPercent(toNode.x)}
+                        y2={clampPercent(toNode.y)}
                         stroke={hi ? '#7dd3fc' : '#64748b'}
-                        strokeWidth="0.5"
+                        strokeWidth={2}
+                        vectorEffect="non-scaling-stroke"
                         className="animate-packet"
                       />
                     </g>
@@ -107,15 +134,19 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                 })}
               </svg>
 
-              {project.architecture.nodes.map((node) => {
+              {nodes.map((node) => {
                 const isSelected = activeNode.id === node.id;
                 return (
                   <button
                     key={node.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedId(node.id)}
-                    style={{ left: `${node.x}%`, top: `${node.y}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-xl px-3 py-2 text-left transition-all cursor-pointer max-w-[160px] ${
+                    style={{
+                      left: `${clampPercent(node.x)}%`,
+                      top: `${clampPercent(node.y)}%`,
+                    }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-xl px-3 py-2 text-left transition-all cursor-pointer w-[140px] ${
                       isSelected
                         ? 'z-20 border border-sky-300 bg-slate-900 shadow-[0_0_24px_rgba(125,211,252,0.3)] scale-105'
                         : 'z-10 border border-white/12 bg-slate-900/90 hover:border-white/30'
@@ -159,8 +190,8 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
               <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
                 Engineering Guarantees
               </div>
-              {project.engineeringHighlights.slice(0, 2).map((hl, i) => (
-                <p key={i} className="text-[11px] text-slate-400 leading-relaxed">
+              {project.engineeringHighlights.slice(0, 2).map((hl) => (
+                <p key={hl} className="text-[11px] text-slate-400 leading-relaxed">
                   • {hl}
                 </p>
               ))}

@@ -1,16 +1,24 @@
-import * as THREE from 'three';
+export interface GraphPoint {
+  x: number;
+  y: number;
+  z: number;
+}
 
-export const GRAPH_3D_NODES: THREE.Vector3[] = [
-  new THREE.Vector3(2.35, 0.65, 0.25), // 0 (Source)
-  new THREE.Vector3(2.75, 1.25, 0.15), // 1
-  new THREE.Vector3(2.7, 0.55, -0.45), // 2
-  new THREE.Vector3(3.15, 1.68, -0.15), // 3
-  new THREE.Vector3(3.2, 1.02, -0.35), // 4
-  new THREE.Vector3(3.18, 0.48, -0.95), // 5
-  new THREE.Vector3(3.65, 1.48, -0.55), // 6
-  new THREE.Vector3(3.68, 0.82, -0.75), // 7
-  new THREE.Vector3(4.05, 1.82, -0.35), // 8
-  new THREE.Vector3(4.12, 1.18, -0.95), // 9 (Default Target)
+/**
+ * Plain coordinates on purpose: the solver is imported by the 2D chapters, so
+ * it must not drag the whole three.js bundle into the first paint.
+ */
+export const GRAPH_3D_NODES: GraphPoint[] = [
+  { x: 2.35, y: 0.65, z: 0.25 }, // 0 (Source)
+  { x: 2.75, y: 1.25, z: 0.15 }, // 1
+  { x: 2.7, y: 0.55, z: -0.45 }, // 2
+  { x: 3.15, y: 1.68, z: -0.15 }, // 3
+  { x: 3.2, y: 1.02, z: -0.35 }, // 4
+  { x: 3.18, y: 0.48, z: -0.95 }, // 5
+  { x: 3.65, y: 1.48, z: -0.55 }, // 6
+  { x: 3.68, y: 0.82, z: -0.75 }, // 7
+  { x: 4.05, y: 1.82, z: -0.35 }, // 8
+  { x: 4.12, y: 1.18, z: -0.95 }, // 9 (Default Target)
 ];
 
 // [nodeA, nodeB, edgeWeight]
@@ -31,9 +39,12 @@ export const GRAPH_3D_EDGES: [number, number, number][] = [
   [8, 9, 1],
 ];
 
+/**
+ * Dijkstra with a linear scan for the next vertex: O(V² + E), which is the
+ * right trade for a 10-node graph that has to stay readable.
+ */
 export function solveShortestPath3D(targetIdx: number): {
   pathOrder: number[];
-  pathNodes: Set<number>;
   distance: number;
   hops: number;
 } {
@@ -62,19 +73,17 @@ export function solveShortestPath3D(targetIdx: number): {
     }
   }
 
-  const pathNodes = new Set<number>();
   const pathOrder: number[] = [];
-  let cur: number | null = targetIdx;
+  let cur: number | null =
+    Number.isInteger(targetIdx) && targetIdx >= 0 && targetIdx < n ? targetIdx : null;
   while (cur !== null) {
-    pathNodes.add(cur);
     pathOrder.unshift(cur);
     cur = prev[cur];
   }
 
   return {
     pathOrder,
-    pathNodes,
-    distance: dist[targetIdx],
+    distance: dist[targetIdx] ?? Infinity,
     hops: Math.max(0, pathOrder.length - 1),
   };
 }

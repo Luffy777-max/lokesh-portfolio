@@ -1,18 +1,34 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Mail } from 'lucide-react';
 import { PROFILE_DATA } from '../../config/portfolioData';
+import { copyToClipboard } from '../../utils/clipboard';
 
 interface ContactChapterProps {
   onOpenResume: () => void;
+  onOpenCommand: () => void;
 }
 
-export const ContactChapter: React.FC<ContactChapterProps> = ({ onOpenResume }) => {
+export const ContactChapter: React.FC<ContactChapterProps> = ({
+  onOpenResume,
+  onOpenCommand,
+}) => {
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const copyEmail = async () => {
-    await navigator.clipboard.writeText(PROFILE_DATA.email);
+    if (!(await copyToClipboard(PROFILE_DATA.email))) return;
     setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2200);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      setCopiedEmail(false);
+      timerRef.current = null;
+    }, 2200);
   };
 
   return (
@@ -91,10 +107,14 @@ export const ContactChapter: React.FC<ContactChapterProps> = ({ onOpenResume }) 
               >
                 Resume Snapshot
               </button>
+              <button
+                type="button"
+                onClick={onOpenCommand}
+                className="hidden sm:inline text-slate-400 hover:text-white cursor-pointer"
+              >
+                ⌘K Commands
+              </button>
             </div>
-            <span className="font-mono text-[10px] text-slate-500">
-              ⌘K Commands
-            </span>
           </div>
         </div>
       </div>

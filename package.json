@@ -1,11 +1,14 @@
 {
   "name": "lokesh-portfolio",
-  "private": false,
+  "private": true,
   "version": "1.0.0",
-  "description": "Interactive 3D Software Development Engineer portfolio of Lokesh Agarwal (IIIT Una) built with React 19, TypeScript, Three.js, and Tailwind CSS.",
+  "description": "Interactive 3D portfolio of Lokesh Agarwal (IIIT Una) built with React 19, TypeScript, Three.js and Tailwind CSS.",
   "author": "Lokesh Agarwal <lokeshagarwal7700@gmail.com>",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -13,19 +16,22 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.1.4",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
     "lucide-react": "^0.487.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "tailwindcss": "^4.1.4",
     "three": "^0.175.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
     "@types/node": "^22.14.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@types/three": "^0.175.0",
     "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.4",
     "typescript": "~5.8.2",
     "vite": "^6.3.1"
   }

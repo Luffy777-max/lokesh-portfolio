@@ -31,33 +31,3 @@ export const CAMERA_CHAPTERS: Record<
     target: new THREE.Vector3(-0.75, 0.75, -0.15),
   },
 };
-
-export const SCENE_HOTSPOT_ANCHORS: {
-  id: ChapterId;
-  code: string;
-  label: string;
-  sublabel: string;
-  worldPos: THREE.Vector3;
-}[] = [
-  {
-    id: 'stack',
-    code: '02',
-    label: '3D Keycap Deck',
-    sublabel: 'Click Keys',
-    worldPos: new THREE.Vector3(0.55, 0.35, 1.25),
-  },
-  {
-    id: 'projects',
-    code: '03',
-    label: 'System Monitor',
-    sublabel: '4 Projects',
-    worldPos: new THREE.Vector3(-0.18, 1.82, -0.58),
-  },
-  {
-    id: 'algorithms',
-    code: '04',
-    label: '3D Graph Engine',
-    sublabel: 'Dijkstra',
-    worldPos: new THREE.Vector3(3.35, 1.92, -0.55),
-  },
-];

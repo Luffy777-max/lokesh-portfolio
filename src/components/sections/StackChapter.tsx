@@ -1,5 +1,5 @@
 import React from 'react';
-import { KEYCAP_SKILLS } from '../../config/portfolioData';
+import { KEYCAP_SKILLS, SKILL_LEVEL_LABEL } from '../../config/portfolioData';
 import { KeycapSkill } from '../../types/portfolio';
 
 interface StackChapterProps {
@@ -41,8 +41,20 @@ export const StackChapter: React.FC<StackChapterProps> = ({
             </h2>
           </div>
 
-          <div className="mt-1 font-mono text-[11px] text-slate-400">
-            {selectedSkill.category}
+          <div className="mt-1 flex items-center gap-2 font-mono text-[11px] text-slate-400">
+            <span>{selectedSkill.category}</span>
+            <span className="text-slate-600">•</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ${
+                selectedSkill.level === 'core'
+                  ? 'bg-emerald-400/10 text-emerald-300'
+                  : selectedSkill.level === 'familiar'
+                    ? 'bg-sky-400/10 text-sky-300'
+                    : 'bg-amber-400/10 text-amber-300'
+              }`}
+            >
+              {SKILL_LEVEL_LABEL[selectedSkill.level]}
+            </span>
           </div>
 
           <p className="mt-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -50,7 +62,7 @@ export const StackChapter: React.FC<StackChapterProps> = ({
           </p>
 
           <div className="mt-3 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2 font-mono text-[11px] text-sky-200/90">
-            Applied: {selectedSkill.proof}
+            Where: {selectedSkill.proof}
           </div>
 
           <div className="mt-5 pt-4 border-t border-white/8">
@@ -65,6 +77,8 @@ export const StackChapter: React.FC<StackChapterProps> = ({
                   <button
                     key={sk.id}
                     type="button"
+                    aria-pressed={active}
+                    aria-label={`${sk.name} — ${SKILL_LEVEL_LABEL[sk.level]}`}
                     onClick={() => onSelectSkill(sk)}
                     className={`rounded-lg py-1.5 font-mono text-[11px] transition-all cursor-pointer ${
                       active

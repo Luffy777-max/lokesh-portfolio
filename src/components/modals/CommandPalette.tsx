@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PROFILE_DATA } from '../../config/portfolioData';
 import { ChapterId } from '../../types/portfolio';
+import { useDialog } from '../../hooks/useDialog';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -34,6 +35,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const panelRef = useDialog({ open, onClose, initialFocusRef: inputRef });
 
   const actions = useMemo(
     () => [
@@ -139,7 +142,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'cf',
-        label: 'Open Codeforces (@luffy_x)',
+        label: 'Open Codeforces (@Luffy_x)',
         group: 'Profiles',
         icon: <ArrowUpRight className="h-4 w-4 text-indigo-300" />,
         run: () => {
@@ -173,7 +176,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (open) {
       setQuery('');
       setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 30);
     }
   }, [open]);
 
@@ -181,13 +183,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     setActiveIndex(0);
   }, [query]);
 
+  // Keep the highlighted row on screen while arrowing through a long list.
+  useEffect(() => {
+    if (!open) return;
+    itemRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, open, filtered.length]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      } else if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown') {
         e.preventDefault();
         setActiveIndex((i) => (filtered.length ? (i + 1) % filtered.length : 0));
       } else if (e.key === 'ArrowUp') {
@@ -202,9 +207,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, filtered, activeIndex, onClose]);
+  }, [open, filtered, activeIndex]);
 
   if (!open) return null;
+
+  const activeId = filtered[activeIndex] ? `cmd-${filtered[activeIndex].id}` : undefined;
 
   return (
     <div
@@ -212,6 +219,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
         className="w-full max-w-lg overflow-hidden rounded-3xl studio-modal"
         onClick={(e) => e.stopPropagation()}
       >
@@ -220,6 +231,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="command-results"
+            aria-activedescendant={activeId}
+            aria-label="Search commands"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to 3D station, resume, or profile..."
@@ -228,19 +244,36 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close the command palette"
             className="rounded-full p-1 text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="max-h-[340px] overflow-y-auto p-2">
+        <div
+          id="command-results"
+          role="listbox"
+          aria-label="Commands"
+          className="max-h-[340px] overflow-y-auto p-2"
+        >
+          {filtered.length === 0 && (
+            <p className="px-4 py-6 text-center font-mono text-xs text-slate-500">
+              No command matches “{query.trim()}”.
+            </p>
+          )}
           {filtered.map((item, idx) => {
             const active = idx === activeIndex;
             return (
               <button
                 key={item.id}
+                id={`cmd-${item.id}`}
+                ref={(el) => {
+                  itemRefs.current[idx] = el;
+                }}
                 type="button"
+                role="option"
+                aria-selected={active}
                 onMouseEnter={() => setActiveIndex(idx)}
                 onClick={item.run}
                 className={`flex w-full items-center justify-between rounded-2xl px-4 py-2.5 text-left text-sm transition-colors cursor-pointer ${

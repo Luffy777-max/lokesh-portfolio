@@ -23,14 +23,13 @@ export const HeroChapter: React.FC<HeroChapterProps> = ({ onNavigateChapter }) =
           </div>
 
           <h1 className="mt-3 font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.06]">
-            Software Engineer.
+            {PROFILE_DATA.name}.
             <span className="block text-studio-gradient">
-              Systems &amp; Algorithms.
+              Full-Stack &amp; Algorithms.
             </span>
           </h1>
 
           <p className="mt-4 text-sm text-slate-300/95 leading-relaxed">
-            I&apos;m <strong className="text-white">{PROFILE_DATA.name}</strong> —{' '}
             {PROFILE_DATA.shortBio}
           </p>
 

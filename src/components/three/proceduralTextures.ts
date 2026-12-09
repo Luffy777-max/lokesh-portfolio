@@ -40,6 +40,7 @@ export function makeKeycapTexture(
   ctx.fillRect(68, 204, 120, 5);
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
@@ -116,7 +117,7 @@ export function drawUltrawideMonitorScreen(
   ctx.fillText('LIVE SYSTEM TOPOLOGY', 635, 90);
 
   const nodes = project.architecture.nodes;
-  const mapX = (nx: number) => 635 + (nx / 100) * 350;
+  const mapX = (nx: number) => 635 + (Math.min(88, Math.max(12, nx)) / 100) * 350;
   const mapY = (ny: number) => 115 + (ny / 100) * 265;
 
   ctx.strokeStyle = project.accentColor;
@@ -137,13 +138,13 @@ export function drawUltrawideMonitorScreen(
     ctx.fillStyle = '#0f172a';
     ctx.strokeStyle = project.accentColor;
     ctx.lineWidth = 2;
-    ctx.fillRect(x - 48, y - 18, 96, 36);
-    ctx.strokeRect(x - 48, y - 18, 96, 36);
+    ctx.fillRect(x - 44, y - 18, 88, 36);
+    ctx.strokeRect(x - 44, y - 18, 88, 36);
 
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '600 12px "JetBrains Mono", monospace';
+    ctx.font = '600 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(n.label.slice(0, 12), x, y + 4);
+    ctx.fillText(n.label.slice(0, 11), x, y + 4);
   });
 
   ctx.textAlign = 'left';
@@ -218,6 +219,7 @@ export function makePortraitMonitorTexture(): THREE.CanvasTexture {
   ctx.fillText('CF @luffy_x • LC @lokesh_777', 38, 680);
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   return tex;
 }
@@ -235,5 +237,7 @@ export function makeProjectTileTexture(project: ProjectItem): THREE.CanvasTextur
   tctx.fillStyle = '#f8fafc';
   tctx.font = '700 28px "Space Grotesk", sans-serif';
   tctx.fillText(project.shortTitle, 20, 96);
-  return new THREE.CanvasTexture(tc);
+  const tex = new THREE.CanvasTexture(tc);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }

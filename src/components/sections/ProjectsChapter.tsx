@@ -18,7 +18,7 @@ export const ProjectsChapter: React.FC<ProjectsChapterProps> = ({
     <section
       id="chapter-projects"
       data-chapter="projects"
-      className="min-h-screen w-full flex items-end lg:items-center px-4 sm:px-8 lg:px-14 py-20"
+      className="min-h-screen w-full flex items-end lg:items-center px-4 sm:px-8 lg:px-14 xl:pr-44 py-20"
     >
       <div className="mx-auto w-full max-w-7xl flex justify-start lg:justify-end">
         <div className="pointer-events-auto max-w-md w-full rounded-3xl studio-card p-6 sm:p-8">
@@ -38,6 +38,7 @@ export const ProjectsChapter: React.FC<ProjectsChapterProps> = ({
                 <button
                   key={p.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onSelectProject(p)}
                   className={`rounded-xl px-2 py-1.5 font-mono text-[11px] transition-all cursor-pointer truncate ${
                     active
@@ -93,7 +94,7 @@ export const ProjectsChapter: React.FC<ProjectsChapterProps> = ({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-100 transition-colors"
                 >
-                  <span>Live App</span>
+                  <span>{selectedProject.liveLabel ?? 'Live App'}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               )}
