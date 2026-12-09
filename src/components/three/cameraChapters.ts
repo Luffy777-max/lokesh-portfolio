@@ -31,3 +31,15 @@ export const CAMERA_CHAPTERS: Record<
     target: new THREE.Vector3(-0.75, 0.75, -0.15),
   },
 };
+
+/** Subject bounds to fit in the strip between the header and the chapter card. */
+export const COMPACT_FRAMING: Record<
+  ChapterId,
+  { target: THREE.Vector3; width: number; height: number }
+> = {
+  hero: { target: new THREE.Vector3(0.7, 0.75, -0.25), width: 6.8, height: 2.7 },
+  stack: { target: new THREE.Vector3(0.54, 0.24, 0.52), width: 1.9, height: 1.56 },
+  projects: { target: new THREE.Vector3(-0.53, 1.28, -0.55), width: 3.5, height: 1.85 },
+  algorithms: { target: new THREE.Vector3(3.23, 1.13, -0.44), width: 2.15, height: 1.65 },
+  contact: { target: new THREE.Vector3(0.7, 0.65, -0.2), width: 6.8, height: 3.3 },
+};

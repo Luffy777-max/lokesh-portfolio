@@ -55,12 +55,15 @@ export function useActiveChapterObserver(
       if (rafId === 0) rafId = requestAnimationFrame(measure);
     };
 
+    const resize = new ResizeObserver(schedule);
+    sections.forEach((section) => resize.observe(section));
     measure();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
 
     return () => {
       if (rafId !== 0) cancelAnimationFrame(rafId);
+      resize.disconnect();
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };

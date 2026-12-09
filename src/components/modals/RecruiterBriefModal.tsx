@@ -64,34 +64,33 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
   open,
   onClose,
 }) => {
-  const [copiedSummary, setCopiedSummary] = useState(false);
-  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copyResult, setCopyResult] = useState<{ target: 'summary' | 'email'; ok: boolean } | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
-  const copyTimerRef = useRef<number | null>(null);
   const panelRef = useDialog({ open, onClose, initialFocusRef: closeRef });
 
   useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
+    if (!open) setCopyResult(null);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !copyResult?.ok) return;
+    const timer = window.setTimeout(() => setCopyResult(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [open, copyResult]);
 
   if (!open) return null;
 
-  const copy = async (text: string, which: 'summary' | 'email') => {
-    if (!(await copyToClipboard(text))) return;
-    if (which === 'summary') {
-      setCopiedSummary(true);
-    } else {
-      setCopiedEmail(true);
-    }
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopiedSummary(false);
-      setCopiedEmail(false);
-      copyTimerRef.current = null;
-    }, 2200);
+  const copy = async (text: string, target: 'summary' | 'email') => {
+    const panel = panelRef.current;
+    const ok = await copyToClipboard(text);
+    if (panel?.isConnected) setCopyResult({ target, ok });
   };
+  const copiedSummary = copyResult?.target === 'summary' && copyResult.ok;
+  const copiedEmail = copyResult?.target === 'email' && copyResult.ok;
+  const copyFailed = copyResult?.ok === false;
+  const statusMessage = copyFailed
+    ? 'Clipboard unavailable. You can select and copy text manually.'
+    : '';
 
   return (
     <div
@@ -104,7 +103,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
         aria-modal="true"
         aria-labelledby="brief-title"
         tabIndex={-1}
-        className="relative my-auto w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl studio-modal p-6 sm:p-8 focus:outline-none print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:p-0 print:shadow-none"
+        className="relative my-auto w-full max-w-3xl max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl studio-modal p-4 sm:p-8 focus:outline-none print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:p-0 print:shadow-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5 print:border-slate-300">
@@ -126,11 +125,11 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 print:hidden">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <button
               type="button"
               onClick={() => copy(plainTextSummary(), 'summary')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-100 transition-colors cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-100 transition-colors cursor-pointer"
             >
               {copiedSummary ? (
                 <Check className="h-3.5 w-3.5" />
@@ -142,7 +141,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
             <button
               type="button"
               onClick={() => window.print()}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer"
+              className="hidden min-h-11 items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer sm:inline-flex"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print</span>
@@ -152,11 +151,14 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close the resume snapshot"
-              className="rounded-full border border-white/10 bg-white/5 p-2 text-slate-400 hover:text-white cursor-pointer"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 hover:text-white cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
+          <p role="status" className="w-full text-xs text-slate-300 empty:sr-only print:hidden">
+            {copyResult?.target === 'summary' ? statusMessage || 'Summary copied.' : ''}
+          </p>
         </div>
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -184,7 +186,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                 href={cp.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2 text-xs hover:border-white/25 transition-colors print:border-slate-300"
+                className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2 text-xs hover:border-white/25 transition-colors print:min-h-0 print:border-slate-300"
               >
                 <span className="font-medium text-white print:text-slate-900">
                   {cp.platform}{' '}
@@ -251,14 +253,19 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
           <button
             type="button"
             onClick={() => copy(PROFILE_DATA.email, 'email')}
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs text-white hover:bg-white/12 cursor-pointer print:border-slate-400 print:bg-white print:text-slate-900"
+            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-left font-mono text-xs text-white hover:bg-white/12 cursor-pointer print:min-h-0 print:border-slate-400 print:bg-white print:text-slate-900"
           >
             {copiedEmail ? (
               <Check className="h-3.5 w-3.5 text-emerald-400 print:text-slate-700" />
             ) : (
               <Mail className="h-3.5 w-3.5 text-sky-300 print:text-slate-700" />
             )}
-            <span>{copiedEmail ? 'Email copied' : PROFILE_DATA.email}</span>
+            <span className="[overflow-wrap:anywhere]">
+              <span className={copiedEmail ? 'print:hidden' : undefined}>
+                {copiedEmail ? 'Email copied' : PROFILE_DATA.email}
+              </span>
+              {copiedEmail && <span className="hidden print:inline">{PROFILE_DATA.email}</span>}
+            </span>
           </button>
 
           <div className="flex items-center gap-3 text-xs font-medium text-slate-300 print:text-slate-700">
@@ -280,6 +287,9 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
             </a>
           </div>
         </div>
+        <p role="status" className="mt-3 text-xs text-slate-300 empty:sr-only print:hidden">
+          {copyResult?.target === 'email' ? statusMessage || 'Email copied.' : ''}
+        </p>
       </div>
     </div>
   );

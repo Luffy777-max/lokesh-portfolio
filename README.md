@@ -20,7 +20,7 @@ React 19 · TypeScript 5.8 · Three.js (WebGL) · Tailwind CSS v4 · Vite 6
 
 Most 3D developer portfolios fall into one of two traps: free-roam WebGL toys that make it slow for a recruiter to find credentials, or dense walls of cards that hide the 3D canvas completely.
 
-This portfolio puts a **3D developer workstation**, a **tactile 4×4 mechanical keycap deck** and **five camera chapters** inside one calm, high-contrast studio scene, and keeps every credential in readable DOM cards that never depend on WebGL being available.
+This portfolio puts a **3D developer workstation**, a **tactile 4×4 mechanical keycap deck** and **five camera chapters** inside one studio. Desktop cards leave room to interact with the scene; phones have a persistent chapter bar and camera framing above each card. The credentials and route demo remain usable without WebGL.
 
 No `.glb` models or audio files are shipped: every bevelled mesh, monitor texture, keycap legend and switch sound is generated at runtime. Fonts are self-hosted through `@fontsource`, so the page makes no third-party request.
 
@@ -32,9 +32,9 @@ No `.glb` models or audio files are shipped: every bevelled mesh, monitor textur
 - **Sculpted workstation**: procedural rounded-box geometry, a warm desk lamp (`SpotLight` + `PCFSoftShadowMap`) and a matte studio platform.
 - **Two live Canvas2D monitors**: an ultrawide `1024×512` screen that redraws the selected project's code trace and topology, and a portrait screen with a C++20 loop. Textures are tagged sRGB and redrawn once the webfonts have loaded.
 - **16 sculpted keycaps** (`C++`, `TS`, `JS`, `PY`, `RCT`, `RDX`, `3D`, `CSS`, `NDE`, `MDB`, `SQL`, `TST`, `AWS`, `DKR`, `PW`, `GIT`) with hover depression, spring rebound, physical keyboard bindings (`1–4`, `Q–R`, `A–F`, `Z–V`) and a WebAudio switch *thock* (`src/audio/mechanicalSwitchAudio.ts`).
-- **Live 3D Dijkstra lattice**: 10 icosahedral vertices beside a server monolith. Click any vertex (or *New target*) to re-solve the shortest path and replay the wavefront. The solver (`dijkstraGraph3D.ts`) is a linear-scan Dijkstra, `O(V² + E)` — the right trade for ten nodes — and is deliberately free of three.js so the 2D chapters can import it without pulling the WebGL bundle.
+- **Live 3D Dijkstra lattice**: 10 icosahedral vertices beside a server monolith. Tap a destination vertex, choose one in the target selector, or use *New target*. The card shows the route, cost, and hops even without WebGL. The linear-scan solver (`dijkstraGraph3D.ts`) does not import three.js.
 - **Raycast picking, projected hotspots and Free Cam**: hover/click picking runs only while the pointer is over the canvas; hotspot pins are projected every frame and written straight to the DOM (no React re-render per frame); `OrbitControls` powers a Free Cam mode.
-- **Resilience**: adaptive pixel ratio, a mobile quality tier (no MSAA, smaller shadow map, DPR ≤ 1.5), `webglcontextlost` handling, full resource disposal on unmount, `prefers-reduced-motion` support, and a text fallback when WebGL is unavailable.
+- **Resilience**: adaptive pixel ratio, a lighter mobile rendering tier, WebGL context-loss handling, resource disposal on unmount, reduced-motion support, and a text fallback when WebGL is unavailable.
 
 ### 2. Recruiter-first tooling (`src/components/modals/`)
 - **System topology modal**: animated SVG packet-flow inspector for each project's architecture.

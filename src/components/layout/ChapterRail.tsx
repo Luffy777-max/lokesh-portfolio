@@ -14,7 +14,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
   return (
     <aside
       aria-label="3D Camera Chapters"
-      className="fixed right-5 top-1/2 -translate-y-1/2 z-30 hidden xl:flex flex-col items-end gap-3 pointer-events-auto no-print"
+      className="fixed right-5 top-1/2 -translate-y-1/2 z-30 hidden xl:flex flex-col items-end gap-1 pointer-events-auto no-print"
     >
       {CHAPTERS.map((ch) => {
         const active = activeChapter === ch.id;
@@ -25,13 +25,13 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
             aria-current={active ? 'location' : undefined}
             aria-label={`${ch.index} ${ch.station}`}
             onClick={() => onNavigateChapter(ch.id)}
-            className="group flex items-center gap-2.5 py-1 cursor-pointer rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+            className="studio-touch-target group flex items-center justify-end gap-2.5 px-2 cursor-pointer rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
           >
             <span
               className={`font-mono text-[11px] transition-all duration-200 ${
                 active
                   ? 'opacity-100 text-white font-medium translate-x-0'
-                  : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 text-slate-400 translate-x-1 group-hover:translate-x-0'
+                  : 'translate-x-1 opacity-0 text-slate-400 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100'
               }`}
             >
               {ch.index} • {ch.station}

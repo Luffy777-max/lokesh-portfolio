@@ -28,11 +28,11 @@ export const SceneHotspotsOverlay: React.FC<SceneHotspotsOverlayProps> = ({
         if (!el) continue;
         const hs = hotspots[i];
         if (!hs.visible) {
-          el.style.opacity = '0';
+          el.style.visibility = 'hidden';
           el.style.pointerEvents = 'none';
           continue;
         }
-        el.style.opacity = '1';
+        el.style.visibility = 'visible';
         el.style.pointerEvents = 'auto';
         el.style.transform = `translate3d(${hs.x.toFixed(1)}px, ${hs.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
       }
@@ -42,7 +42,7 @@ export const SceneHotspotsOverlay: React.FC<SceneHotspotsOverlayProps> = ({
   if (!showAllPins) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 hidden md:block overflow-hidden no-print">
+    <div className="pointer-events-none fixed inset-0 z-20 hidden lg:block overflow-hidden no-print">
       {SCENE_HOTSPOTS.map((hs, index) => (
         <button
           key={hs.id}
@@ -51,7 +51,7 @@ export const SceneHotspotsOverlay: React.FC<SceneHotspotsOverlayProps> = ({
           }}
           type="button"
           onClick={() => onSelectHotspot(hs.id)}
-          style={{ opacity: 0, pointerEvents: 'none' }}
+          style={{ visibility: 'hidden', pointerEvents: 'none' }}
           className="pointer-events-auto group absolute top-0 left-0 flex items-center gap-2 rounded-full studio-pill px-3 py-1.5 text-left hover:border-sky-300/60 hover:bg-slate-900/90 transition-colors cursor-pointer will-change-transform"
         >
           <span className="relative flex h-2.5 w-2.5">

@@ -20,6 +20,7 @@ interface CommandPaletteProps {
   onClose: () => void;
   onNavigateChapter: (chapter: ChapterId) => void;
   onToggleFreeOrbit: () => void;
+  sceneReady: boolean;
   onOpenResume: () => void;
   onCopyEmail: () => void;
 }
@@ -29,13 +30,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onClose,
   onNavigateChapter,
   onToggleFreeOrbit,
+  sceneReady,
   onOpenResume,
   onCopyEmail,
 }) => {
   const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useDialog({ open, onClose, initialFocusRef: inputRef });
 
   const actions = useMemo(
@@ -166,56 +168,43 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return actions;
-    return actions.filter(
-      (a) => a.label.toLowerCase().includes(q) || a.group.toLowerCase().includes(q)
-    );
-  }, [actions, query]);
+    return actions.filter((action) => {
+      if (action.id === 'free-cam' && !sceneReady) return false;
+      return !q || action.label.toLowerCase().includes(q) || action.group.toLowerCase().includes(q);
+    });
+  }, [actions, query, sceneReady]);
 
   useEffect(() => {
-    if (open) {
+    if (!open) {
       setQuery('');
-      setActiveIndex(0);
+      setSelectedId(null);
     }
   }, [open]);
 
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [query]);
+  const activeIndex = Math.max(0, filtered.findIndex((item) => item.id === selectedId));
+  const activeItem = filtered[activeIndex];
+  const activeId = activeItem ? `cmd-${activeItem.id}` : undefined;
 
-  // Keep the highlighted row on screen while arrowing through a long list.
-  useEffect(() => {
-    if (!open) return;
-    itemRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
-  }, [activeIndex, open, filtered.length]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setActiveIndex((i) => (filtered.length ? (i + 1) % filtered.length : 0));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setActiveIndex((i) =>
-          filtered.length ? (i - 1 + filtered.length) % filtered.length : 0
-        );
-      } else if (e.key === 'Enter' && filtered[activeIndex]) {
-        e.preventDefault();
-        filtered[activeIndex].run();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, filtered, activeIndex]);
+  // Only the combobox owns these keys; focused buttons keep their native behavior.
+  const onSearchKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || !activeItem) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const next = (activeIndex + step + filtered.length) % filtered.length;
+      setSelectedId(filtered[next].id);
+      listRef.current?.children[next]?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      activeItem.run();
+    }
+  };
 
   if (!open) return null;
 
-  const activeId = filtered[activeIndex] ? `cmd-${filtered[activeIndex].id}` : undefined;
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-sm px-4 pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 px-4 pb-4 pt-[clamp(1rem,5dvh,2rem)] backdrop-blur-sm sm:pt-[clamp(1rem,12dvh,6rem)] no-print"
       onClick={onClose}
     >
       <div
@@ -226,71 +215,73 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         className="w-full max-w-lg overflow-hidden rounded-3xl studio-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
           <Search className="h-4 w-4 text-sky-300 shrink-0" />
           <input
             ref={inputRef}
             type="text"
             role="combobox"
             aria-expanded="true"
+            aria-autocomplete="list"
             aria-controls="command-results"
             aria-activedescendant={activeId}
             aria-label="Search commands"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to 3D station, resume, or profile..."
-            className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
+            onKeyDown={onSearchKey}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSelectedId(null);
+              if (listRef.current) listRef.current.scrollTop = 0;
+            }}
+            placeholder="Search chapters, resume, profiles…"
+            className="w-full min-w-0 bg-transparent text-base text-white placeholder-slate-500 sm:text-sm"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close the command palette"
-            className="rounded-full p-1 text-slate-400 hover:text-white cursor-pointer"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div
+          ref={listRef}
           id="command-results"
           role="listbox"
           aria-label="Commands"
-          className="max-h-[340px] overflow-y-auto p-2"
+          className="max-h-[min(340px,60dvh)] overflow-y-auto overscroll-contain p-2 empty:p-0"
         >
-          {filtered.length === 0 && (
-            <p className="px-4 py-6 text-center font-mono text-xs text-slate-500">
-              No command matches “{query.trim()}”.
-            </p>
-          )}
           {filtered.map((item, idx) => {
             const active = idx === activeIndex;
             return (
               <button
                 key={item.id}
                 id={`cmd-${item.id}`}
-                ref={(el) => {
-                  itemRefs.current[idx] = el;
-                }}
                 type="button"
                 role="option"
                 aria-selected={active}
-                onMouseEnter={() => setActiveIndex(idx)}
+                onFocus={() => setSelectedId(item.id)}
                 onClick={item.run}
-                className={`flex w-full items-center justify-between rounded-2xl px-4 py-2.5 text-left text-sm transition-colors cursor-pointer ${
+                className={`flex min-h-11 w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-sm transition-colors cursor-pointer sm:px-4 ${
                   active ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5'
                 }`}
               >
-                <span className="flex items-center gap-3 truncate">
+                <span className="flex min-w-0 items-center gap-3 [&>svg]:shrink-0">
                   {item.icon}
-                  <span className="truncate">{item.label}</span>
+                  <span>{item.label}</span>
                 </span>
-                <span className="font-mono text-[10px] uppercase text-slate-500 ml-3 shrink-0">
+                <span className="sr-only ml-3 shrink-0 font-mono text-[10px] uppercase text-slate-500 sm:not-sr-only">
                   {item.group}
                 </span>
               </button>
             );
           })}
         </div>
+        <p role="status" className="break-words px-4 py-6 text-center font-mono text-xs text-slate-400 empty:sr-only">
+          {filtered.length === 0 ? `No command matches “${query.trim()}”.` : ''}
+        </p>
       </div>
     </div>
   );

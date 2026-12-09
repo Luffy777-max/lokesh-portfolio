@@ -15,11 +15,11 @@ export const StackChapter: React.FC<StackChapterProps> = ({
     <section
       id="chapter-stack"
       data-chapter="stack"
-      className="min-h-screen w-full flex items-end lg:items-center px-4 sm:px-8 lg:px-14 py-20"
+      className="studio-chapter px-4 sm:px-8 lg:px-14"
     >
       <div className="mx-auto w-full max-w-7xl">
-        <div className="pointer-events-auto max-w-sm rounded-3xl studio-card p-6 sm:p-7">
-          <div className="flex items-center justify-between">
+        <div className="studio-chapter-card pointer-events-auto max-w-sm rounded-3xl studio-card p-4 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-300">
               02 // 3D KEYCAP STACK
             </span>
@@ -65,12 +65,12 @@ export const StackChapter: React.FC<StackChapterProps> = ({
             Where: {selectedSkill.proof}
           </div>
 
-          <div className="mt-5 pt-4 border-t border-white/8">
-            <div className="flex items-center justify-between font-mono text-[10px] text-slate-500 mb-2">
-              <span>CLICK 3D KEYS OR TAP BELOW</span>
+          <div className="mt-4 border-t border-white/8 pt-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] text-slate-400">
+              <span><span className="studio-scene-hint">CLICK 3D KEYS OR </span>TAP BELOW</span>
               <span>16 KEYS</span>
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div role="group" aria-label="Skill keycaps" className="grid grid-cols-4 gap-1.5">
               {KEYCAP_SKILLS.map((sk) => {
                 const active = sk.id === selectedSkill.id;
                 return (
@@ -80,7 +80,7 @@ export const StackChapter: React.FC<StackChapterProps> = ({
                     aria-pressed={active}
                     aria-label={`${sk.name} — ${SKILL_LEVEL_LABEL[sk.level]}`}
                     onClick={() => onSelectSkill(sk)}
-                    className={`rounded-lg py-1.5 font-mono text-[11px] transition-all cursor-pointer ${
+                    className={`studio-touch-target rounded-lg py-1.5 font-mono text-[11px] transition-colors cursor-pointer ${
                       active
                         ? 'bg-white text-slate-950 font-bold shadow-sm'
                         : 'border border-white/8 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white'

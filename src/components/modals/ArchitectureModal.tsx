@@ -52,9 +52,13 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
   const activeNode = nodes.find((n) => n.id === selectedId) ?? nodes[1] ?? nodes[0];
   if (!activeNode) return null;
 
+  const connections = project.architecture.edges.filter(
+    (edge) => edge.from === activeNode.id || edge.to === activeNode.id
+  );
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 sm:p-6 overflow-y-auto overscroll-contain no-print"
       onClick={onClose}
     >
       <div
@@ -63,7 +67,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
         aria-modal="true"
         aria-labelledby="architecture-title"
         tabIndex={-1}
-        className="relative my-auto w-full max-w-5xl rounded-3xl studio-modal p-6 sm:p-8 focus:outline-none"
+        className="relative my-auto w-full max-w-5xl rounded-3xl studio-modal p-4 sm:p-8 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
@@ -87,17 +91,21 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close the architecture topology"
-            className="rounded-full border border-white/10 bg-white/5 p-2 text-slate-400 hover:text-white cursor-pointer"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-8 rounded-2xl border border-white/8 bg-[#05070d] overflow-x-auto">
-            <div className="relative min-w-[600px] h-[320px] p-4">
+          <div className="min-w-0 overflow-x-auto rounded-2xl border border-white/8 bg-[#05070d] lg:col-span-8">
+            <div
+              role="group"
+              aria-label="Architecture nodes"
+              className="relative grid grid-cols-2 gap-2 p-2 md:block md:h-[320px] md:min-w-[600px] md:p-4"
+            >
               <svg
-                className="pointer-events-none absolute inset-0 h-full w-full"
+                className="pointer-events-none absolute inset-0 hidden h-full w-full md:block"
                 viewBox="0 0 100 100"
                 preserveAspectRatio="none"
                 aria-hidden="true"
@@ -141,20 +149,21 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                     key={node.id}
                     type="button"
                     aria-pressed={isSelected}
+                    aria-controls="architecture-node-details"
                     onClick={() => setSelectedId(node.id)}
                     style={{
-                      left: `${clampPercent(node.x)}%`,
-                      top: `${clampPercent(node.y)}%`,
-                    }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-xl px-3 py-2 text-left transition-all cursor-pointer w-[140px] ${
+                      '--node-x': `${clampPercent(node.x)}%`,
+                      '--node-y': `${clampPercent(node.y)}%`,
+                    } as React.CSSProperties}
+                    className={`min-h-11 min-w-0 rounded-xl px-2 py-2 text-left transition-colors cursor-pointer md:absolute md:left-[var(--node-x)] md:top-[var(--node-y)] md:w-[140px] md:-translate-x-1/2 md:-translate-y-1/2 md:px-3 ${
                       isSelected
-                        ? 'z-20 border border-sky-300 bg-slate-900 shadow-[0_0_24px_rgba(125,211,252,0.3)] scale-105'
+                        ? 'z-20 border border-sky-300 bg-slate-900 shadow-[0_0_24px_rgba(125,211,252,0.3)] md:scale-105'
                         : 'z-10 border border-white/12 bg-slate-900/90 hover:border-white/30'
                     }`}
                   >
                     <div className="flex items-center gap-1.5">
                       {ROLE_ICON[node.role]}
-                      <span className="font-display text-xs font-semibold text-white">
+                      <span className="font-display text-xs font-semibold text-white [overflow-wrap:anywhere]">
                         {node.label}
                       </span>
                     </div>
@@ -169,7 +178,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
 
           <div className="lg:col-span-4 rounded-2xl border border-white/8 bg-white/[0.02] p-5 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase text-sky-300">
                   {ROLE_ICON[activeNode.role]}
                   {activeNode.role}
@@ -178,12 +187,33 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                   {activeNode.metrics}
                 </span>
               </div>
-              <h4 className="mt-3 font-display text-lg font-bold text-white">
-                {activeNode.label}
-              </h4>
-              <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                {activeNode.details}
-              </p>
+              <div id="architecture-node-details" aria-live="polite" aria-atomic="true">
+                <h4 className="mt-3 font-display text-lg font-bold text-white">
+                  {activeNode.label}
+                </h4>
+                <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  {activeNode.details}
+                </p>
+                {connections.length > 0 && (
+                  <div className="mt-4">
+                    <h5 className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                      Connections
+                    </h5>
+                    <ul className="mt-1 space-y-1 text-[11px] text-slate-300">
+                      {connections.map((edge) => {
+                        const incoming = edge.to === activeNode.id;
+                        const other = nodes.find((node) => node.id === (incoming ? edge.from : edge.to));
+                        if (!other) return null;
+                        return (
+                          <li key={`${edge.from}-${edge.to}-${edge.protocol}`}>
+                            {incoming ? 'From' : 'To'} {other.label} · {edge.protocol}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="mt-5 pt-4 border-t border-white/8 space-y-1.5">

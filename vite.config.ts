@@ -5,21 +5,18 @@ import tailwindcss from '@tailwindcss/vite';
 const hasAssignedPort = Boolean(process.env.PASEO_PORT || process.env.PORT);
 const port = Number(process.env.PASEO_PORT || process.env.PORT || 5173);
 const host = process.env.HOST || '127.0.0.1';
+const previewUrl = process.env.ARENA_PREVIEW_URL || '';
+const listener = {
+  host,
+  port,
+  strictPort: hasAssignedPort,
+  allowedHosts: URL.canParse(previewUrl) ? [new URL(previewUrl).hostname] : [],
+};
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: {
-    host,
-    port,
-    strictPort: hasAssignedPort,
-    allowedHosts: true,
-  },
-  preview: {
-    host,
-    port,
-    strictPort: hasAssignedPort,
-    allowedHosts: true,
-  },
+  server: listener,
+  preview: listener,
   build: {
     target: 'es2022',
     // three.js streams in with the lazily loaded canvas, so the entry stays small.

@@ -2,6 +2,7 @@ import React from 'react';
 
 interface CanvasErrorBoundaryProps {
   children: React.ReactNode;
+  onUnavailable: () => void;
 }
 
 interface CanvasErrorBoundaryState {
@@ -24,6 +25,7 @@ export class CanvasErrorBoundary extends React.Component<
 
   componentDidCatch(error: unknown) {
     console.error('3D studio failed to render', error);
+    this.props.onUnavailable();
   }
 
   render() {

@@ -39,16 +39,31 @@ export const GRAPH_3D_EDGES: [number, number, number][] = [
   [8, 9, 1],
 ];
 
+export const DEFAULT_TARGET_NODE = 9;
+
+export interface GraphRoute {
+  targetNode: number;
+  pathOrder: number[];
+  distance: number;
+  hops: number;
+}
+
+const adjacency = GRAPH_3D_NODES.map(() => [] as [node: number, weight: number][]);
+for (const [a, b, weight] of GRAPH_3D_EDGES) {
+  adjacency[a].push([b, weight]);
+  adjacency[b].push([a, weight]);
+}
+
 /**
  * Dijkstra with a linear scan for the next vertex: O(V² + E), which is the
  * right trade for a 10-node graph that has to stay readable.
  */
-export function solveShortestPath3D(targetIdx: number): {
-  pathOrder: number[];
-  distance: number;
-  hops: number;
-} {
+export function solveShortestPath3D(targetNode: number): GraphRoute {
   const n = GRAPH_3D_NODES.length;
+  if (!Number.isInteger(targetNode) || targetNode < 0 || targetNode >= n) {
+    return { targetNode, pathOrder: [], distance: Infinity, hops: 0 };
+  }
+
   const dist = Array<number>(n).fill(Infinity);
   const prev = Array<number | null>(n).fill(null);
   const used = Array<boolean>(n).fill(false);
@@ -59,31 +74,25 @@ export function solveShortestPath3D(targetIdx: number): {
     for (let i = 0; i < n; i++) {
       if (!used[i] && (u === -1 || dist[i] < dist[u])) u = i;
     }
-    if (u === -1 || dist[u] === Infinity) break;
+    if (u === -1 || dist[u] === Infinity || u === targetNode) break;
     used[u] = true;
 
-    for (const [a, b, w] of GRAPH_3D_EDGES) {
-      if (a === u && dist[u] + w < dist[b]) {
-        dist[b] = dist[u] + w;
-        prev[b] = u;
-      } else if (b === u && dist[u] + w < dist[a]) {
-        dist[a] = dist[u] + w;
-        prev[a] = u;
+    for (const [v, weight] of adjacency[u]) {
+      const candidate = dist[u] + weight;
+      if (candidate < dist[v]) {
+        dist[v] = candidate;
+        prev[v] = u;
       }
     }
   }
 
   const pathOrder: number[] = [];
-  let cur: number | null =
-    Number.isInteger(targetIdx) && targetIdx >= 0 && targetIdx < n ? targetIdx : null;
-  while (cur !== null) {
-    pathOrder.unshift(cur);
-    cur = prev[cur];
+  if (dist[targetNode] !== Infinity) {
+    for (let cur: number | null = targetNode; cur !== null; cur = prev[cur]) {
+      pathOrder.push(cur);
+    }
+    pathOrder.reverse();
   }
 
-  return {
-    pathOrder,
-    distance: dist[targetIdx] ?? Infinity,
-    hops: Math.max(0, pathOrder.length - 1),
-  };
+  return { targetNode, pathOrder, distance: dist[targetNode], hops: Math.max(0, pathOrder.length - 1) };
 }

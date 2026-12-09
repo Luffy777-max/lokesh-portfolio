@@ -11,11 +11,12 @@ import {
   ProjectItem,
 } from '../../types/portfolio';
 import { hotspotStore } from '../../utils/hotspotStore';
-import { CAMERA_CHAPTERS } from './cameraChapters';
+import { CAMERA_CHAPTERS, COMPACT_FRAMING } from './cameraChapters';
 import {
+  DEFAULT_TARGET_NODE,
   GRAPH_3D_EDGES,
   GRAPH_3D_NODES,
-  solveShortestPath3D,
+  type GraphRoute,
 } from './dijkstraGraph3D';
 import { createSculptedBox } from './geometryHelpers';
 import {
@@ -36,9 +37,12 @@ interface StudioWorldCanvasProps {
   selectedProject: ProjectItem;
   onSelectProject: (project: ProjectItem) => void;
   onNavigateChapter: (chapter: ChapterId) => void;
-  algoTriggerCount: number;
-  onAlgoStatsUpdate?: (info: { targetNode: number; distance: number; hops: number }) => void;
+  route: GraphRoute;
+  onChooseTarget: (targetNode: number) => void;
+  onSceneReady: (ready: boolean) => void;
 }
+
+const DESKTOP_WIDTH = 1024;
 
 /** Font faces the Canvas2D textures need before they are redrawn. */
 const TEXTURE_FONTS = [
@@ -48,8 +52,6 @@ const TEXTURE_FONTS = [
   '700 16px "Space Grotesk"',
   '600 12px "JetBrains Mono"',
 ];
-
-const DEFAULT_ALGO_TARGET = 9;
 
 export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
   activeChapter,
@@ -61,11 +63,15 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
   selectedProject,
   onSelectProject,
   onNavigateChapter,
-  algoTriggerCount,
-  onAlgoStatsUpdate,
+  route,
+  onChooseTarget,
+  onSceneReady,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const compactCardTopRef = useRef<HTMLDivElement | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const sceneReadyRef = useRef(false);
+  const invalidateRef = useRef<(() => void) | null>(null);
 
   const activeChapterRef = useRef(activeChapter);
   const freeOrbitRef = useRef(freeOrbit);
@@ -77,7 +83,8 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
   const onSelectSkillRef = useRef(onSelectSkill);
   const onSelectProjectRef = useRef(onSelectProject);
   const onNavigateChapterRef = useRef(onNavigateChapter);
-  const onAlgoStatsRef = useRef(onAlgoStatsUpdate);
+  const onChooseTargetRef = useRef(onChooseTarget);
+  const onSceneReadyRef = useRef(onSceneReady);
 
   const controlsRef = useRef<OrbitControls | null>(null);
 
@@ -105,27 +112,21 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     { id: string; borderMat: THREE.MeshStandardMaterial; group: THREE.Group; baseY: number }[]
   >([]);
 
-  const algoStateRef = useRef<{
-    targetIdx: number;
-    pathOrder: number[];
-    waveTime: number;
-  }>({
-    targetIdx: DEFAULT_ALGO_TARGET,
-    pathOrder: solveShortestPath3D(DEFAULT_ALGO_TARGET).pathOrder,
-    waveTime: 0,
-  });
+  const algoStateRef = useRef({ route, waveTime: 0 });
 
   useEffect(() => {
     activeChapterRef.current = activeChapter;
+    invalidateRef.current?.();
   }, [activeChapter]);
 
   useEffect(() => {
     freeOrbitRef.current = freeOrbit;
     if (controlsRef.current) {
-      controlsRef.current.enabled = freeOrbit;
+      controlsRef.current.enabled = freeOrbit && sceneReadyRef.current;
       const domElement = controlsRef.current.domElement;
-      if (domElement) domElement.style.touchAction = freeOrbit ? 'none' : 'pan-y';
+      if (domElement) domElement.style.touchAction = freeOrbit ? 'none' : 'pan-y pinch-zoom';
     }
+    invalidateRef.current?.();
   }, [freeOrbit]);
 
   useEffect(() => {
@@ -140,7 +141,8 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     onSelectSkillRef.current = onSelectSkill;
     onSelectProjectRef.current = onSelectProject;
     onNavigateChapterRef.current = onNavigateChapter;
-    onAlgoStatsRef.current = onAlgoStatsUpdate;
+    onChooseTargetRef.current = onChooseTarget;
+    onSceneReadyRef.current = onSceneReady;
   });
 
   useEffect(() => {
@@ -165,6 +167,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
         }
       }
     });
+    invalidateRef.current?.();
   }, [selectedSkill]);
 
   useEffect(() => {
@@ -180,28 +183,21 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
       m.borderMat.emissive.set(active ? proj.accentColor : '#1e293b');
       m.borderMat.emissiveIntensity = active ? 1.1 : 0.2;
     });
+    invalidateRef.current?.();
   }, [selectedProject]);
 
   useEffect(() => {
-    if (algoTriggerCount === 0) return;
-    const nextTarget = 5 + ((algoStateRef.current.targetIdx + 1) % 5);
-    const solved = solveShortestPath3D(nextTarget);
-    algoStateRef.current = {
-      targetIdx: nextTarget,
-      pathOrder: solved.pathOrder,
-      waveTime: 0,
-    };
-    onAlgoStatsRef.current?.({
-      targetNode: nextTarget,
-      distance: solved.distance,
-      hops: solved.hops,
-    });
-  }, [algoTriggerCount]);
+    algoStateRef.current = { route, waveTime: 0 };
+    invalidateRef.current?.();
+  }, [route]);
 
   // Physical Keyboard Bindings for the 16 3D Mechanical Keycaps
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!hotkeysEnabledRef.current || e.repeat) return;
+      if (
+        !hotkeysEnabledRef.current || e.defaultPrevented || e.isComposing || e.repeat ||
+        (activeChapterRef.current !== 'stack' && !freeOrbitRef.current)
+      ) return;
       const target = e.target;
       if (
         target instanceof HTMLInputElement ||
@@ -228,19 +224,34 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    const reduceMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isCoarsePointer =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: coarse)').matches;
+    const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const pointerPreference = window.matchMedia?.('(pointer: coarse)');
+    let reduceMotion = motionPreference?.matches ?? false;
+    let isCoarsePointer = pointerPreference?.matches ?? false;
+
+    const reportSceneReady = (ready: boolean) => {
+      sceneReadyRef.current = ready;
+      setWebglUnavailable(!ready);
+      onSceneReadyRef.current(ready);
+    };
+
+    const monCanvas = document.createElement('canvas');
+    monCanvas.width = 1024;
+    monCanvas.height = 512;
+    const monCtx = monCanvas.getContext('2d');
+    if (!monCtx) {
+      reportSceneReady(false);
+      return;
+    }
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x06070b);
-    scene.fog = new THREE.FogExp2(0x06070b, 0.042);
+    const fog = new THREE.FogExp2(0x06070b, 0.042);
+    scene.fog = fog;
 
     let viewportW = container.clientWidth || window.innerWidth;
     let viewportH = container.clientHeight || window.innerHeight;
+    let lowPower = isCoarsePointer || viewportW < DESKTOP_WIDTH;
 
     const camera = new THREE.PerspectiveCamera(40, viewportW / viewportH, 0.1, 80);
     camera.position.copy(CAMERA_CHAPTERS.hero.pos);
@@ -248,36 +259,31 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isCoarsePointer,
-        powerPreference: 'high-performance',
+        antialias: !lowPower,
+        powerPreference: lowPower ? 'low-power' : 'default',
       });
     } catch {
-      setWebglUnavailable(true);
+      reportSceneReady(false);
       return;
     }
 
-    const maxPixelRatio = isCoarsePointer ? 1.5 : 2;
-    let pixelRatio = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
-    renderer.setSize(viewportW, viewportH);
-    renderer.setPixelRatio(pixelRatio);
-    renderer.shadowMap.enabled = true;
+    let pixelRatio = 0;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
+    controls.enableDamping = !reduceMotion;
     controls.dampingFactor = 0.055;
     controls.maxPolarAngle = Math.PI * 0.52;
     controls.minDistance = 1.6;
     controls.maxDistance = 14;
     controls.enabled = freeOrbitRef.current;
     controlsRef.current = controls;
-    // OrbitControls forces `touch-action: none`, which would swallow every
-    // touch on the full-viewport canvas and make the page unscrollable on a
-    // phone. Outside Free Cam the canvas must let vertical pans through.
-    renderer.domElement.style.touchAction = freeOrbitRef.current ? 'none' : 'pan-y';
+    // OrbitControls starts with `touch-action: none`; only Free Cam should
+    // capture gestures on the full-viewport canvas.
+    renderer.domElement.style.touchAction = freeOrbitRef.current ? 'none' : 'pan-y pinch-zoom';
 
     // Studio Lighting
     scene.add(new THREE.HemisphereLight(0xdbeafe, 0x090d16, 0.85));
@@ -285,7 +291,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     const keyLight = new THREE.DirectionalLight(0xf8fafc, 2.1);
     keyLight.position.set(4.5, 7.5, 5.5);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(isCoarsePointer ? 512 : 1024, isCoarsePointer ? 512 : 1024);
+    keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
@@ -390,19 +396,12 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     monitorBody.userData = { kind: 'hotspot', chapter: 'projects' as ChapterId };
     monitorGroup.add(monitorBody);
 
-    const monCanvas = document.createElement('canvas');
-    monCanvas.width = 1024;
-    monCanvas.height = 512;
-    const monCtx = monCanvas.getContext('2d');
-    if (monCtx) {
-      const startProject =
-        PROJECTS_DATA.find((p) => p.id === selectedProjectIdRef.current) ??
-        PROJECTS_DATA[0];
-      drawUltrawideMonitorScreen(monCtx, startProject);
-    }
+    const startProject =
+      PROJECTS_DATA.find((p) => p.id === selectedProjectIdRef.current) ?? PROJECTS_DATA[0];
+    drawUltrawideMonitorScreen(monCtx, startProject);
     const monTex = new THREE.CanvasTexture(monCanvas);
     monTex.anisotropy = 4;
-    monitorCanvasRef.current = { canvas: monCanvas, ctx: monCtx!, texture: monTex };
+    monitorCanvasRef.current = { canvas: monCanvas, ctx: monCtx, texture: monTex };
 
     const screenMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2.34, 1.13),
@@ -633,6 +632,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
             mat.needsUpdate = true;
             prev?.dispose();
           });
+          invalidateRef.current?.();
         })
         .catch(() => {
           /* fall back to the system fonts already baked into the textures */
@@ -662,7 +662,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     }
 
     const graphNodeMeshes: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial }[] = [];
-    const nodeSphereGeo = new THREE.IcosahedronGeometry(0.085, 2);
+    const nodeSphereGeo = new THREE.IcosahedronGeometry(0.085, lowPower ? 1 : 2);
     const nodePositions = GRAPH_3D_NODES.map(
       (p) => new THREE.Vector3(p.x, p.y, p.z)
     );
@@ -699,9 +699,9 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     });
 
     // 8. Soft Floating Studio Dust Motes
-    const moteCount = 260;
-    const motePositions = new Float32Array(moteCount * 3);
-    for (let i = 0; i < moteCount; i++) {
+    const maxMoteCount = 260;
+    const motePositions = new Float32Array(maxMoteCount * 3);
+    for (let i = 0; i < maxMoteCount; i++) {
       motePositions[i * 3] = (Math.random() - 0.5) * 16;
       motePositions[i * 3 + 1] = -0.5 + Math.random() * 5.5;
       motePositions[i * 3 + 2] = (Math.random() - 0.5) * 14;
@@ -719,66 +719,71 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
     // Raycasting & Direct 3D Scene Interactions
     const raycaster = new THREE.Raycaster();
-    const pointerNdc = new THREE.Vector2(-99, -99);
+    const pointerNdc = new THREE.Vector2();
     const parallax = { x: 0, y: 0, tx: 0, ty: 0 };
-    let pointerDownPos = { x: 0, y: 0 };
-    let pointerInside = false;
+    const hits: THREE.Intersection[] = [];
+    const tap = { x: 0, y: 0, valid: false };
+    let hoveredKey = -1;
 
-    const setPointerFromEvent = (clientX: number, clientY: number) => {
+    const pick = (clientX: number, clientY: number) => {
       const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    };
-
-    // Hover raycasts only run while the pointer is actually over the canvas,
-    // so cards and modals never pay for a pick they cannot act on.
-    const onPointerMove = (e: PointerEvent) => {
-      pointerInside = true;
-      setPointerFromEvent(e.clientX, e.clientY);
-      parallax.tx = pointerNdc.x;
-      parallax.ty = pointerNdc.y;
-
       raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(interactables, false);
-
-      for (let i = 0; i < keyEntries.length; i++) {
-        keyEntries[i].targetPress = 0;
-      }
-
-      if (hits.length > 0) {
-        renderer.domElement.style.cursor = 'pointer';
-        const data = hits[0].object.userData;
-        if (data.kind === 'keycap' && typeof data.skillIndex === 'number') {
-          keyEntries[data.skillIndex].targetPress = 0.032;
-        }
-      } else {
-        renderer.domElement.style.cursor = freeOrbitRef.current ? 'grab' : 'default';
-      }
+      hits.length = 0;
+      raycaster.intersectObjects(interactables, false, hits);
+      return hits[0]?.object.userData;
     };
 
-    const onPointerLeave = () => {
-      pointerInside = false;
-      renderer.domElement.style.cursor = 'default';
-      for (let i = 0; i < keyEntries.length; i++) {
-        keyEntries[i].targetPress = 0;
+    const setHoveredKey = (index: number) => {
+      if (index === hoveredKey) return;
+      if (hoveredKey >= 0) keyEntries[hoveredKey].targetPress = 0;
+      hoveredKey = index;
+      if (index >= 0) keyEntries[index].targetPress = 0.032;
+    };
+
+    const resetHover = () => {
+      parallax.tx = parallax.ty = 0;
+      setHoveredKey(-1);
+      renderer.domElement.style.cursor = freeOrbitRef.current ? 'grab' : 'default';
+    };
+
+    // Touch can tap to pick, but only a mouse or hovering pen drives parallax.
+    const onPointerMove = (e: PointerEvent) => {
+      if (tap.valid && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 7) tap.valid = false;
+      if (!sceneReadyRef.current || e.pointerType === 'touch') return;
+      if (e.buttons && freeOrbitRef.current) {
+        resetHover();
+        return;
       }
+      const data = pick(e.clientX, e.clientY);
+      if (!reduceMotion && !isCoarsePointer && !freeOrbitRef.current) {
+        parallax.tx = pointerNdc.x;
+        parallax.ty = pointerNdc.y;
+      }
+      renderer.domElement.style.cursor = data ? 'pointer' : freeOrbitRef.current ? 'grab' : 'default';
+      setHoveredKey(!reduceMotion && data?.kind === 'keycap' ? data.skillIndex : -1);
+    };
+
+    const onPointerCancel = () => {
+      tap.valid = false;
+      resetHover();
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
+      tap.x = e.clientX;
+      tap.y = e.clientY;
+      tap.valid = e.isPrimary && e.button === 0;
     };
 
     const onCanvasClick = (e: MouseEvent) => {
-      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 7) {
-        return;
-      }
+      const clicked = tap.valid && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 7;
+      tap.valid = false;
+      if (!clicked || !sceneReadyRef.current) return;
 
-      setPointerFromEvent(e.clientX, e.clientY);
-      raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(interactables, false);
-      if (hits.length === 0) return;
-
-      const data = hits[0].object.userData;
+      const data = pick(e.clientX, e.clientY);
+      if (!data) return;
       if (data.kind === 'keycap' && typeof data.skillIndex === 'number') {
         const picked = KEYCAP_SKILLS[data.skillIndex];
         onSelectSkillRef.current(picked);
@@ -794,19 +799,8 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
           }
         }
       } else if (data.kind === 'graphNode' && typeof data.nodeIndex === 'number') {
-        const targetNode = data.nodeIndex === 0 ? DEFAULT_ALGO_TARGET : data.nodeIndex;
-        const solved = solveShortestPath3D(targetNode);
-        algoStateRef.current = {
-          targetIdx: targetNode,
-          pathOrder: solved.pathOrder,
-          waveTime: 0,
-        };
+        onChooseTargetRef.current(data.nodeIndex === 0 ? DEFAULT_TARGET_NODE : data.nodeIndex);
         if (soundEnabledRef.current) playMechanicalThock(1.25);
-        onAlgoStatsRef.current?.({
-          targetNode,
-          distance: solved.distance,
-          hops: solved.hops,
-        });
         if (activeChapterRef.current !== 'algorithms') {
           onNavigateChapterRef.current('algorithms');
         }
@@ -815,44 +809,85 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
       }
     };
 
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
     renderer.domElement.addEventListener('pointermove', onPointerMove, { passive: true });
-    renderer.domElement.addEventListener('pointerleave', onPointerLeave);
+    renderer.domElement.addEventListener('pointerleave', resetHover);
+    renderer.domElement.addEventListener('pointercancel', onPointerCancel);
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('click', onCanvasClick);
 
+    const header = document.querySelector('[data-studio-header]') ?? document.querySelector('header');
+    const compactCardTop = compactCardTopRef.current;
+    let compactFraming = false;
+    let frameFraction = 1;
+    let frameOffset = 0;
+    let maxPixelRatio = 0;
+    let projectionDirty = true;
+    let lastOrbiting: boolean | undefined;
+    let contextLost = false;
+    let rafId: number | null = null;
+    let lastFrameAt = 0;
+    let elapsed = 0;
+    let slowFrames = 0;
+    let sampledFrames = 0;
+
     const handleResize = () => {
-      viewportW = container.clientWidth || window.innerWidth;
-      viewportH = container.clientHeight || window.innerHeight;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      const sizeChanged = w !== viewportW || h !== viewportH;
+      viewportW = w;
+      viewportH = h;
+      lowPower = isCoarsePointer || w < DESKTOP_WIDTH;
+      compactFraming = w < DESKTOP_WIDTH && h > 500;
+
+      if (compactFraming) {
+        // Keep the camera's subject above the card and clear of the fixed header.
+        const bottom = compactCardTop?.clientHeight || Math.max(176, h * 0.48);
+        const top = Math.min(bottom - 16, (header?.getBoundingClientRect().bottom ?? 108) + 8);
+        frameFraction = Math.max(0.12, (bottom - top - 8) / h);
+        frameOffset = (h - top - bottom + 8) / 2;
+      }
+      fog.density = compactFraming ? 0.026 : 0.042;
+      controls.maxDistance = compactFraming ? 34 : 14;
+      renderer.shadowMap.enabled = !lowPower;
+      moteGeo.setDrawRange(0, lowPower ? 100 : maxMoteCount);
+
+      const nextMax = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 2);
+      if (sizeChanged || nextMax !== maxPixelRatio) {
+        if (nextMax !== maxPixelRatio) {
+          // Retain an adaptive reduction, but otherwise switch to the new tier's cap.
+          pixelRatio = pixelRatio < maxPixelRatio ? Math.min(pixelRatio, nextMax) : nextMax;
+        }
+        maxPixelRatio = nextMax;
+        if (!contextLost) renderer.setDrawingBufferSize(w, h, pixelRatio);
+      }
+      projectionDirty = true;
+      scheduleFrame();
+    };
+
+    const applyProjection = (orbiting: boolean) => {
       const aspect = viewportW / viewportH;
       camera.aspect = aspect;
-      // A 40° vertical FOV leaves a ~19° horizontal view on a phone in portrait.
       camera.fov = aspect < 1 ? 52 : 40;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
-      renderer.setSize(viewportW, viewportH);
+      if (compactFraming && !orbiting) {
+        camera.setViewOffset(viewportW, viewportH, 0, frameOffset, viewportW, viewportH);
+      } else {
+        camera.clearViewOffset();
+      }
+      projectionDirty = false;
+      lastOrbiting = orbiting;
     };
-    handleResize();
-    window.addEventListener('resize', handleResize);
-
-    // A lost GPU context must not freeze the scene forever.
-    let contextLost = false;
-    const onContextLost = (event: Event) => {
-      event.preventDefault();
-      contextLost = true;
-    };
-    const onContextRestored = () => {
-      contextLost = false;
-    };
-    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
-    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
     // Frame Loop
-    const clock = new THREE.Clock();
     const smoothLookAt = new THREE.Vector3().copy(CAMERA_CHAPTERS.hero.target);
     const desiredPos = new THREE.Vector3();
     const desiredTarget = new THREE.Vector3();
     const projVec = new THREE.Vector3();
-    const litFlags = new Uint8Array(GRAPH_3D_NODES.length);
+    const pathRanks = new Int8Array(GRAPH_3D_NODES.length);
+    let lastRoute: GraphRoute | undefined;
+    let lastStep = -1;
     const hotspots: HotspotScreenPos[] = SCENE_HOTSPOTS.map((hs) => ({
       id: hs.id,
       code: hs.code,
@@ -866,135 +901,151 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
       (hs) => new THREE.Vector3(hs.worldPos.x, hs.worldPos.y, hs.worldPos.z)
     );
 
-    let lastHotspotEmit = 0;
-    let rafId = 0;
-    let lastFrameAt = performance.now();
-    let slowFrames = 0;
-    let sampledFrames = 0;
+    let lastHotspotEmit = -Infinity;
 
-    const animate = () => {
-      rafId = requestAnimationFrame(animate);
-      if (contextLost) return;
+    const scheduleFrame = () => {
+      if (rafId === null && !contextLost && !disposed && !document.hidden) {
+        rafId = requestAnimationFrame(animate);
+      }
+    };
 
-      const now = performance.now();
-      const rawDelta = now - lastFrameAt;
+    const stopFrame = () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = null;
+      lastFrameAt = 0;
+    };
+
+    const animate = (now: number) => {
+      rafId = null;
+      if (!reduceMotion) scheduleFrame();
+      const rawDelta = lastFrameAt ? now - lastFrameAt : 0;
+      // Allow one millisecond of timer jitter to avoid dropping to 20fps on 60Hz screens.
+      if (lowPower && !reduceMotion && lastFrameAt && rawDelta < 32) return;
+      const firstFrame = !lastFrameAt;
+      const orbiting = freeOrbitRef.current;
+      const projectionChanged = projectionDirty || orbiting !== lastOrbiting;
+      if (orbiting !== lastOrbiting) resetHover();
+      if (projectionChanged) applyProjection(orbiting);
       lastFrameAt = now;
 
-      // Step the pixel ratio down on machines that cannot hold the frame rate.
-      if (rawDelta < 500) {
+      // Sample rendered frames, not the callbacks skipped by the mobile cap.
+      const slowThreshold = lowPower ? 42 : 34;
+      if (!reduceMotion && rawDelta > 0 && rawDelta < 500) {
         sampledFrames++;
-        if (rawDelta > 34) slowFrames++;
+        if (rawDelta > slowThreshold) slowFrames++;
         if (sampledFrames >= 90) {
           if (slowFrames > 60 && pixelRatio > 1) {
             pixelRatio = Math.max(1, pixelRatio - 0.25);
-            renderer.setPixelRatio(pixelRatio);
+            renderer.setDrawingBufferSize(viewportW, viewportH, pixelRatio);
           }
           sampledFrames = 0;
           slowFrames = 0;
         }
       }
 
-      const delta = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.getElapsedTime();
-
-      parallax.x = THREE.MathUtils.lerp(parallax.x, parallax.tx, delta * 3.5);
-      parallax.y = THREE.MathUtils.lerp(parallax.y, parallax.ty, delta * 3.5);
+      const delta = reduceMotion ? 0 : Math.min(rawDelta / 1000, 0.05);
+      elapsed += delta;
+      parallax.x = reduceMotion ? 0 : THREE.MathUtils.lerp(parallax.x, parallax.tx, delta * 3.5);
+      parallax.y = reduceMotion ? 0 : THREE.MathUtils.lerp(parallax.y, parallax.ty, delta * 3.5);
 
       for (let i = 0; i < keyEntries.length; i++) {
         const k = keyEntries[i];
-        k.bounceImpulse = THREE.MathUtils.lerp(k.bounceImpulse, 0, delta * 9.5);
+        k.bounceImpulse = reduceMotion ? 0 : THREE.MathUtils.lerp(k.bounceImpulse, 0, delta * 9.5);
         const goal = Math.max(k.targetPress, k.bounceImpulse);
-        k.currentPress = THREE.MathUtils.lerp(k.currentPress, goal, delta * 18);
+        k.currentPress = reduceMotion ? 0 : THREE.MathUtils.lerp(k.currentPress, goal, delta * 18);
         k.group.position.y = k.baseY - k.currentPress;
       }
 
-      if (!reduceMotion) {
-        for (let i = 0; i < monolithEntries.length; i++) {
-          const m = monolithEntries[i];
-          m.group.position.y = m.baseY + Math.sin(elapsed * 1.6 + i * 0.9) * 0.025;
-        }
-        motes.rotation.y = elapsed * 0.012;
+      for (let i = 0; i < monolithEntries.length; i++) {
+        const m = monolithEntries[i];
+        m.group.position.y = m.baseY + (reduceMotion ? 0 : Math.sin(elapsed * 1.6 + i * 0.9) * 0.025);
       }
+      motes.rotation.y = reduceMotion ? 0 : elapsed * 0.012;
 
-      // Live 3D Dijkstra Shortest-Path Wavefront
+      // Update graph materials only when the route or the visible step changes.
       const algo = algoStateRef.current;
+      const pathArr = algo.route.pathOrder;
       algo.waveTime += delta * 2.8;
-      const pathArr = algo.pathOrder;
       const activeStep = reduceMotion
-        ? pathArr.length
-        : Math.floor(algo.waveTime % (pathArr.length + 3));
-      const litCount = Math.min(activeStep + 1, pathArr.length);
-      litFlags.fill(0);
-      for (let i = 0; i < litCount; i++) {
-        litFlags[pathArr[i]] = 1;
+        ? pathArr.length - 1
+        : Math.min(pathArr.length - 1, Math.floor(algo.waveTime % (pathArr.length + 3)));
+      const routeChanged = algo.route !== lastRoute;
+      if (routeChanged) {
+        pathRanks.fill(-1);
+        for (let i = 0; i < pathArr.length; i++) pathRanks[pathArr[i]] = i;
+        lastRoute = algo.route;
+      }
+      if (routeChanged || activeStep !== lastStep) {
+        lastStep = activeStep;
+        for (let idx = 0; idx < graphNodeMeshes.length; idx++) {
+          const gn = graphNodeMeshes[idx];
+          const isSource = idx === 0;
+          const isTarget = idx === algo.route.targetNode;
+          const isOnPath = pathRanks[idx] >= 0 && pathRanks[idx] <= activeStep;
+
+          if (isSource) {
+            gn.mat.color.setHex(0x34d399);
+            gn.mat.emissive.setHex(0x34d399);
+            gn.mat.emissiveIntensity = 1.2;
+          } else if (isTarget) {
+            gn.mat.color.setHex(0xf43f5e);
+            gn.mat.emissive.setHex(isOnPath ? 0x38bdf8 : 0xf43f5e);
+            gn.mat.emissiveIntensity = 1.3;
+          } else if (isOnPath) {
+            gn.mat.color.setHex(0x7dd3fc);
+            gn.mat.emissive.setHex(0x38bdf8);
+            gn.mat.emissiveIntensity = 1.15;
+          } else {
+            gn.mat.color.setHex(0x475569);
+            gn.mat.emissive.setHex(0x0f172a);
+            gn.mat.emissiveIntensity = 0.3;
+          }
+        }
+
+        for (let i = 0; i < graphEdgeLines.length; i++) {
+          const edge = graphEdgeLines[i];
+          const idxA = pathRanks[edge.a];
+          const idxB = pathRanks[edge.b];
+          const isPathEdge = idxA >= 0 && idxB >= 0 &&
+            Math.abs(idxA - idxB) === 1 && Math.max(idxA, idxB) <= activeStep;
+          edge.mat.color.setHex(isPathEdge ? 0x38bdf8 : 0x334155);
+          edge.mat.opacity = isPathEdge ? 0.95 : 0.32;
+        }
       }
 
       for (let idx = 0; idx < graphNodeMeshes.length; idx++) {
-        const gn = graphNodeMeshes[idx];
-        const isSource = idx === 0;
-        const isTarget = idx === algo.targetIdx;
-        const isOnPath = litFlags[idx] === 1;
-
-        if (isSource) {
-          gn.mat.color.setHex(0x34d399);
-          gn.mat.emissive.setHex(0x34d399);
-          gn.mat.emissiveIntensity = 1.2;
-        } else if (isTarget) {
-          gn.mat.color.setHex(0xf43f5e);
-          gn.mat.emissive.setHex(isOnPath ? 0x38bdf8 : 0xf43f5e);
-          gn.mat.emissiveIntensity = 1.3;
-        } else if (isOnPath) {
-          gn.mat.color.setHex(0x7dd3fc);
-          gn.mat.emissive.setHex(0x38bdf8);
-          gn.mat.emissiveIntensity = 1.15;
-        } else {
-          gn.mat.color.setHex(0x475569);
-          gn.mat.emissive.setHex(0x0f172a);
-          gn.mat.emissiveIntensity = 0.3;
-        }
-
-        const goalScale = isOnPath ? 1.18 : 1.0;
-        const nextScale =
-          gn.mesh.scale.x + (goalScale - gn.mesh.scale.x) * Math.min(1, delta * 8);
-        gn.mesh.scale.setScalar(nextScale);
+        const { mesh } = graphNodeMeshes[idx];
+        const goalScale = pathRanks[idx] >= 0 && pathRanks[idx] <= activeStep ? 1.18 : 1;
+        const nextScale = reduceMotion ? goalScale : THREE.MathUtils.lerp(mesh.scale.x, goalScale, delta * 8);
+        if (nextScale !== mesh.scale.x) mesh.scale.setScalar(nextScale);
       }
 
-      for (let i = 0; i < graphEdgeLines.length; i++) {
-        const edge = graphEdgeLines[i];
-        const idxA = pathArr.indexOf(edge.a);
-        const idxB = pathArr.indexOf(edge.b);
-        const isPathEdge =
-          idxA !== -1 &&
-          idxB !== -1 &&
-          Math.abs(idxA - idxB) === 1 &&
-          Math.max(idxA, idxB) <= activeStep;
-
-        edge.mat.color.setHex(isPathEdge ? 0x38bdf8 : 0x334155);
-        edge.mat.opacity = isPathEdge ? 0.95 : 0.32;
-      }
-
-      if (freeOrbitRef.current) {
-        controls.update();
+      if (orbiting) {
+        // In static mode OrbitControls already applies input and emits `change`.
+        if (!reduceMotion || firstFrame || projectionChanged) controls.update();
       } else {
-        const chapterCfg = CAMERA_CHAPTERS[activeChapterRef.current];
-        const isMobile = viewportW < 900;
-
+        const chapter = activeChapterRef.current;
+        const chapterCfg = CAMERA_CHAPTERS[chapter];
         desiredPos.copy(chapterCfg.pos);
         desiredTarget.copy(chapterCfg.target);
 
-        if (isMobile) {
-          desiredPos.x = chapterCfg.target.x * 0.7;
-          desiredPos.y += 0.55;
-          desiredPos.z += 1.15;
-        }
-
-        if (!reduceMotion && pointerInside) {
+        if (compactFraming) {
+          const frame = COMPACT_FRAMING[chapter];
+          const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+          const distance = Math.max(
+            frame.width / (2 * tangent * camera.aspect),
+            frame.height / (2 * tangent * frameFraction)
+          ) + 0.55;
+          desiredTarget.copy(frame.target);
+          desiredPos.sub(chapterCfg.target).normalize().multiplyScalar(distance).add(desiredTarget);
+        } else if (!isCoarsePointer) {
           desiredPos.x += parallax.x * 0.14;
           desiredPos.y += parallax.y * 0.09;
         }
 
-        const posAlpha = reduceMotion ? 1 : 1 - Math.exp(-delta * 3.4);
-        const lookAlpha = reduceMotion ? 1 : 1 - Math.exp(-delta * 4.0);
+        const snap = reduceMotion || firstFrame;
+        const posAlpha = snap ? 1 : 1 - Math.exp(-delta * 3.4);
+        const lookAlpha = snap ? 1 : 1 - Math.exp(-delta * 4.0);
         camera.position.lerp(desiredPos, posAlpha);
         smoothLookAt.lerp(desiredTarget, lookAlpha);
         camera.lookAt(smoothLookAt);
@@ -1003,9 +1054,15 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
       renderer.render(scene, camera);
 
-      if (now - lastHotspotEmit > 45) {
+      const showHotspots = viewportW >= DESKTOP_WIDTH &&
+        (orbiting || activeChapterRef.current === 'hero' || activeChapterRef.current === 'contact');
+      if (!showHotspots) {
+        // Force a publication when the overlay becomes visible again, even if the
+        // projection hasn't moved enough to cross the normal publishing threshold.
+        lastHotspotEmit = -Infinity;
+      } else if (reduceMotion || projectionChanged || now - lastHotspotEmit > 45) {
+        let changed = lastHotspotEmit === -Infinity;
         lastHotspotEmit = now;
-        let changed = false;
 
         for (let i = 0; i < hotspotAnchors.length; i++) {
           const target = hotspots[i];
@@ -1028,69 +1085,134 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
           target.visible = onScreen;
         }
 
-        if (changed) {
-          hotspotStore.publish(hotspots);
-        }
+        // Re-publish on a static draw: the overlay may just have remounted.
+        if (changed || reduceMotion) hotspotStore.publish(hotspots);
       }
     };
 
-    animate();
+    const onControlsChange = () => {
+      if (reduceMotion && freeOrbitRef.current) scheduleFrame();
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) stopFrame();
+      else scheduleFrame();
+    };
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reduceMotion = event.matches;
+      controls.enableDamping = !reduceMotion;
+      resetHover();
+      stopFrame();
+      scheduleFrame();
+    };
+    const onPointerPreferenceChange = (event: MediaQueryListEvent) => {
+      isCoarsePointer = event.matches;
+      resetHover();
+      handleResize();
+    };
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      controls.enabled = false;
+      onPointerCancel();
+      stopFrame();
+      lastHotspotEmit = -Infinity;
+      for (const hotspot of hotspots) hotspot.visible = false;
+      hotspotStore.publish(hotspots);
+      reportSceneReady(false);
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      renderer.setDrawingBufferSize(viewportW, viewportH, pixelRatio);
+      controls.enabled = freeOrbitRef.current;
+      projectionDirty = true;
+      scheduleFrame();
+      reportSceneReady(true);
+    };
+
+    const frameObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(handleResize) : null;
+    if (header) frameObserver?.observe(header);
+    if (compactCardTop) frameObserver?.observe(compactCardTop);
+    window.addEventListener('resize', handleResize);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    motionPreference?.addEventListener('change', onMotionChange);
+    pointerPreference?.addEventListener('change', onPointerPreferenceChange);
+    controls.addEventListener('change', onControlsChange);
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+    invalidateRef.current = scheduleFrame;
+    handleResize();
+    reportSceneReady(true);
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
+      stopFrame();
+      frameObserver?.disconnect();
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      motionPreference?.removeEventListener('change', onMotionChange);
+      pointerPreference?.removeEventListener('change', onPointerPreferenceChange);
+      controls.removeEventListener('change', onControlsChange);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
-      renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
+      renderer.domElement.removeEventListener('pointerleave', resetHover);
+      renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('click', onCanvasClick);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
 
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
+      const textures = new Set<THREE.Texture>();
       scene.traverse((object) => {
-        const mesh = object as THREE.Mesh;
-        mesh.geometry?.dispose?.();
-        const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-        const materials = Array.isArray(material) ? material : material ? [material] : [];
-        materials.forEach((mat) => {
-          (mat as THREE.MeshBasicMaterial).map?.dispose();
-          mat.dispose();
-        });
+        if (!(object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points)) return;
+        geometries.add(object.geometry);
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+          materials.add(material);
+          if ('map' in material && material.map instanceof THREE.Texture) textures.add(material.map);
+        }
       });
+      textures.forEach((texture) => texture.dispose());
+      materials.forEach((material) => material.dispose());
+      geometries.forEach((geometry) => geometry.dispose());
+      keyLight.shadow.dispose();
       renderer.dispose();
+      for (const hotspot of hotspots) hotspot.visible = false;
+      hotspotStore.publish(hotspots);
 
+      sceneReadyRef.current = false;
+      invalidateRef.current = null;
       controlsRef.current = null;
       monitorCanvasRef.current = null;
       keycapEntriesRef.current = [];
       monolithMatsRef.current = [];
-
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
+      renderer.domElement.remove();
     };
   }, []);
 
-  if (webglUnavailable) {
-    return (
+  return (
+    <div
+      className="fixed inset-0 z-0 no-print"
+      style={webglUnavailable ? {
+        background: 'radial-gradient(circle at 62% 45%, #0d1b2e 0%, #06070b 62%, #05060a 100%)',
+      } : undefined}
+    >
+      <div ref={containerRef} aria-hidden="true" className={`absolute inset-0 ${webglUnavailable ? 'invisible' : ''}`} />
       <div
-        className="fixed inset-0 z-0 no-print"
-        style={{
-          background:
-            'radial-gradient(circle at 62% 45%, #0d1b2e 0%, #06070b 62%, #05060a 100%)',
-        }}
-      >
+        ref={compactCardTopRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute w-0"
+        // Mirror the mobile chapter's top padding, including the small viewport unit.
+        style={{ height: 'max(11rem, 48svh)' }}
+      />
+      {webglUnavailable && (
         <p
           role="status"
           className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full studio-pill px-4 py-2 font-mono text-[11px] text-slate-400"
         >
-          3D studio unavailable (WebGL is off) — every section still works.
+          3D studio unavailable — every section still works.
         </p>
-      </div>
-    );
-  }
-
-  return (
-    <div ref={containerRef} aria-hidden="true" className="fixed inset-0 z-0 no-print" />
+      )}
+    </div>
   );
 };
