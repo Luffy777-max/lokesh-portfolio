@@ -64,9 +64,6 @@ Zero external `.glb` models or audio files are required: every 3D beveled geomet
 
 ```text
 lokesh-portfolio/
-├── .github/
-│   └── workflows/
-│       └── deploy-pages.yml          # Automated GitHub Pages CI/CD workflow
 ├── public/
 │   ├── favicon.svg                   # Custom LA vector brand icon
 │   └── robots.txt                    # Search crawler rules
@@ -105,7 +102,6 @@ lokesh-portfolio/
 │   │   └── portfolio.ts              # Strict TypeScript interfaces
 │   ├── App.tsx                       # Root application orchestrator
 │   └── main.tsx                      # React 19 entry point
-├── .env.example                      # Optional base path override template
 ├── .gitignore                        # Node, Vite & editor ignore rules
 ├── index.html                        # HTML entry with SEO & OpenGraph metadata
 ├── LICENSE                           # MIT License
@@ -159,15 +155,13 @@ All personal info, social handles, 16 mechanical keycap skills, projects, monito
 
 ## Deployment
 
-This repository includes zero-config deployment files for all major platforms (including deploying directly from a **Private** GitHub repository on Vercel or Netlify):
+This repository includes zero-config deployment files for deploying directly from a **Private** or **Public** GitHub repository:
 
 1. **Vercel (Recommended — Supports Private Repos Free)**:
    - Visit [vercel.com/new](https://vercel.com/new) and import `Luffy777-max/lokesh-portfolio`.
    - `vercel.json` automatically configures `vite`, `npm run build`, `dist`, SPA rewrites, and immutable asset cache headers.
 2. **Netlify (Supports Private Repos Free)**:
    - Import `Luffy777-max/lokesh-portfolio` in Netlify; `netlify.toml` configures build and SPA redirects automatically.
-3. **GitHub Pages**:
-   - When the repository is public (or on GitHub Pro/Enterprise for private Pages), enable **Settings → Pages → Source: GitHub Actions**. `.github/workflows/deploy-pages.yml` automatically sets `VITE_BASE_PATH` and deploys on every push to `main`.
 
 ---
 

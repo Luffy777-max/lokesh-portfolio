@@ -7,7 +7,6 @@ const port = Number(process.env.PASEO_PORT || process.env.PORT || 5173);
 const host = process.env.HOST || '127.0.0.1';
 
 export default defineConfig({
-  base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), tailwindcss()],
   server: {
     host,
