@@ -94,7 +94,7 @@ export const ProjectsChapter: React.FC<ProjectsChapterProps> = ({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-100 transition-colors"
                 >
-                  <span>{selectedProject.liveLabel ?? 'Live App'}</span>
+                  <span>Live App</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               )}

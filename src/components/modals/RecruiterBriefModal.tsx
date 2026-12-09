@@ -224,8 +224,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                       rel="noopener noreferrer"
                       className="text-emerald-300 hover:underline inline-flex items-center gap-1 print:text-slate-700"
                     >
-                      {project.liveLabel ?? 'Live'}{' '}
-                      <ExternalLink className="h-2.5 w-2.5 print:hidden" />
+                      Live <ExternalLink className="h-2.5 w-2.5 print:hidden" />
                     </a>
                   )}
                   <a

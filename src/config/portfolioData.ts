@@ -249,7 +249,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
     title: 'Rank Pilot — SEO Audit & Rank Tracker',
     subtitle: 'Async cloud-browser audits, Gemini scoring and a daily rank cron',
     category: 'Full-Stack Web Application',
-    status: 'API deployed',
+    status: 'Live app',
     summary:
       'Crawls any public page in a real cloud browser, scores it with an LLM, and tracks where a domain ranks on Google for the keywords you care about, re-checked on a daily schedule.',
     engineeringHighlights: [
@@ -277,8 +277,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
       'Vercel',
     ],
     repoUrl: 'https://github.com/Luffy777-max/seo-rank-tracker',
-    liveUrl: 'https://seo-rank-tracker-server-sage.vercel.app',
-    liveLabel: 'API health',
+    liveUrl: 'https://seo-rank-tracker-liart.vercel.app',
     accentColor: '#38bdf8',
     monitorCodeLines: [
       '// rank-pilot :: services/backgroundJobs.js',

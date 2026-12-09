@@ -62,8 +62,6 @@ export interface ProjectItem {
   techStack: string[];
   repoUrl: string;
   liveUrl?: string;
-  /** What the live link actually is, e.g. "Live App" or "API health". */
-  liveLabel?: string;
   accentColor: string;
   monitorCodeLines: string[];
   architecture: {
