@@ -1,19 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  Cpu,
-  Database,
-  Globe,
-  Network,
-  Server,
-  ShieldCheck,
-  Workflow,
-  X,
-} from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Cpu, Database, Globe, Network, Server, ShieldCheck, Workflow, X } from 'lucide-react';
 import { ArchNode, ProjectItem } from '../../types/portfolio';
 import { useDialog } from '../../hooks/useDialog';
 
 interface ArchitectureModalProps {
-  project: ProjectItem | null;
+  project: ProjectItem;
   onClose: () => void;
 }
 
@@ -29,31 +20,17 @@ const ROLE_ICON: Record<ArchNode['role'], React.ReactNode> = {
 /** Keeps node labels inside the diagram box on narrow screens. */
 const clampPercent = (value: number) => Math.min(87, Math.max(12, value));
 
-export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
-  project,
-  onClose,
-}) => {
+export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({ project, onClose }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
-  const panelRef = useDialog({
-    open: project !== null,
-    onClose,
-    initialFocusRef: closeRef,
-  });
-
-  // A node selected in the previous project must not leak into the next one.
-  useEffect(() => {
-    setSelectedId(null);
-  }, [project?.id]);
-
-  if (!project) return null;
+  const panelRef = useDialog({ onClose, initialFocusRef: closeRef });
 
   const nodes = project.architecture.nodes;
   const activeNode = nodes.find((n) => n.id === selectedId) ?? nodes[1] ?? nodes[0];
   if (!activeNode) return null;
 
   const connections = project.architecture.edges.filter(
-    (edge) => edge.from === activeNode.id || edge.to === activeNode.id
+    (edge) => edge.from === activeNode.id || edge.to === activeNode.id,
   );
 
   return (
@@ -82,9 +59,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
             >
               {project.title}
             </h3>
-            <p className="mt-1 text-xs sm:text-sm text-slate-400">
-              {project.architecture.summary}
-            </p>
+            <p className="mt-1 text-xs sm:text-sm text-slate-400">{project.architecture.summary}</p>
           </div>
           <button
             ref={closeRef}
@@ -114,8 +89,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                   const fromNode = nodes.find((n) => n.id === edge.from);
                   const toNode = nodes.find((n) => n.id === edge.to);
                   if (!fromNode || !toNode) return null;
-                  const hi =
-                    activeNode.id === fromNode.id || activeNode.id === toNode.id;
+                  const hi = activeNode.id === fromNode.id || activeNode.id === toNode.id;
                   return (
                     <g key={`${edge.from}-${edge.to}-${idx}`}>
                       <line
@@ -151,10 +125,12 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                     aria-pressed={isSelected}
                     aria-controls="architecture-node-details"
                     onClick={() => setSelectedId(node.id)}
-                    style={{
-                      '--node-x': `${clampPercent(node.x)}%`,
-                      '--node-y': `${clampPercent(node.y)}%`,
-                    } as React.CSSProperties}
+                    style={
+                      {
+                        '--node-x': `${clampPercent(node.x)}%`,
+                        '--node-y': `${clampPercent(node.y)}%`,
+                      } as React.CSSProperties
+                    }
                     className={`min-h-11 min-w-0 rounded-xl px-2 py-2 text-left transition-colors cursor-pointer md:absolute md:left-[var(--node-x)] md:top-[var(--node-y)] md:w-[140px] md:-translate-x-1/2 md:-translate-y-1/2 md:px-3 ${
                       isSelected
                         ? 'z-20 border border-sky-300 bg-slate-900 shadow-[0_0_24px_rgba(125,211,252,0.3)] md:scale-105'
@@ -183,9 +159,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                   {ROLE_ICON[activeNode.role]}
                   {activeNode.role}
                 </span>
-                <span className="font-mono text-[11px] text-emerald-300">
-                  {activeNode.metrics}
-                </span>
+                <span className="font-mono text-[11px] text-emerald-300">{activeNode.metrics}</span>
               </div>
               <div id="architecture-node-details" aria-live="polite" aria-atomic="true">
                 <h4 className="mt-3 font-display text-lg font-bold text-white">
@@ -202,7 +176,9 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                     <ul className="mt-1 space-y-1 text-[11px] text-slate-300">
                       {connections.map((edge) => {
                         const incoming = edge.to === activeNode.id;
-                        const other = nodes.find((node) => node.id === (incoming ? edge.from : edge.to));
+                        const other = nodes.find(
+                          (node) => node.id === (incoming ? edge.from : edge.to),
+                        );
                         if (!other) return null;
                         return (
                           <li key={`${edge.from}-${edge.to}-${edge.protocol}`}>

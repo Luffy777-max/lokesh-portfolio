@@ -31,7 +31,13 @@ export const ProjectsChapter: React.FC<ProjectsChapterProps> = ({
             </span>
           </div>
 
-          <div role="group" aria-label="Select a project" className="mt-3.5 grid grid-cols-2 gap-1.5 min-[400px]:grid-cols-4">
+          <div
+            role="group"
+            aria-label="Select a project"
+            className={`mt-3.5 grid gap-1.5 ${
+              PROJECTS_DATA.length > 2 ? 'grid-cols-2 min-[400px]:grid-cols-4' : 'grid-cols-2'
+            }`}
+          >
             {PROJECTS_DATA.map((p) => {
               const active = p.id === selectedProject.id;
               return (
@@ -67,9 +73,7 @@ export const ProjectsChapter: React.FC<ProjectsChapterProps> = ({
                 className="min-w-0 wrap-anywhere rounded-xl border border-white/8 bg-white/[0.02] px-2 py-2 sm:px-3"
               >
                 <div className="font-mono text-[10px] text-slate-400">{m.label}</div>
-                <div className="font-mono text-xs font-semibold text-white mt-0.5">
-                  {m.value}
-                </div>
+                <div className="font-mono text-xs font-semibold text-white mt-0.5">{m.value}</div>
               </div>
             ))}
           </div>
@@ -92,6 +96,7 @@ export const ProjectsChapter: React.FC<ProjectsChapterProps> = ({
                   href={selectedProject.liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`${selectedProject.shortTitle} live app`}
                   className="studio-touch-target inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-100 transition-colors sm:px-4"
                 >
                   <span>Live App</span>
@@ -102,6 +107,7 @@ export const ProjectsChapter: React.FC<ProjectsChapterProps> = ({
                 href={selectedProject.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label={`${selectedProject.shortTitle} source code`}
                 className="studio-touch-target inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white hover:border-white/30 transition-colors"
               >
                 <Github className="h-3.5 w-3.5" />

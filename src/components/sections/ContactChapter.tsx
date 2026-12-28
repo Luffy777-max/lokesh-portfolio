@@ -8,10 +8,7 @@ interface ContactChapterProps {
   onOpenCommand: () => void;
 }
 
-export const ContactChapter: React.FC<ContactChapterProps> = ({
-  onOpenResume,
-  onOpenCommand,
-}) => {
+export const ContactChapter: React.FC<ContactChapterProps> = ({ onOpenResume, onOpenCommand }) => {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timerRef = useRef<number | null>(null);
 
@@ -25,10 +22,12 @@ export const ContactChapter: React.FC<ContactChapterProps> = ({
     const ok = await copyToClipboard(PROFILE_DATA.email);
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     setCopyStatus(ok ? 'copied' : 'failed');
-    timerRef.current = ok ? window.setTimeout(() => {
-      setCopyStatus('idle');
-      timerRef.current = null;
-    }, 2200) : null;
+    timerRef.current = ok
+      ? window.setTimeout(() => {
+          setCopyStatus('idle');
+          timerRef.current = null;
+        }, 2200)
+      : null;
   };
 
   return (
@@ -45,13 +44,12 @@ export const ContactChapter: React.FC<ContactChapterProps> = ({
           </div>
 
           <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold text-white leading-tight">
-            Let&apos;s Build Something{' '}
-            <span className="text-studio-gradient">Resilient.</span>
+            Let&apos;s Build Something <span className="text-studio-gradient">Resilient.</span>
           </h2>
 
           <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-            Hiring for Software Development Engineer roles or collaborating on systems
-            &amp; open source? Reach out anytime.
+            Hiring for Software Development Engineer roles or collaborating on systems &amp; open
+            source? Reach out anytime.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
@@ -83,8 +81,15 @@ export const ContactChapter: React.FC<ContactChapterProps> = ({
             </a>
           </div>
 
-          <p role="status" className={copyStatus === 'failed' ? 'mt-2 text-xs text-slate-300' : 'sr-only'}>
-            {copyStatus === 'failed' ? 'Could not copy the email address. Use Mail App instead.' : copyStatus === 'copied' ? 'Email address copied.' : ''}
+          <p
+            role="status"
+            className={copyStatus === 'failed' ? 'mt-2 text-xs text-slate-300' : 'sr-only'}
+          >
+            {copyStatus === 'failed'
+              ? 'Could not copy the email address. Use Mail App instead.'
+              : copyStatus === 'copied'
+                ? 'Email address copied.'
+                : ''}
           </p>
 
           <div className="mt-4 border-t border-white/8 pt-1 text-xs text-slate-400 sm:mt-6 sm:pt-2">

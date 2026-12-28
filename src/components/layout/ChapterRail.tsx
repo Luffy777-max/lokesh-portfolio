@@ -7,10 +7,7 @@ interface ChapterRailProps {
   onNavigateChapter: (chapter: ChapterId) => void;
 }
 
-export const ChapterRail: React.FC<ChapterRailProps> = ({
-  activeChapter,
-  onNavigateChapter,
-}) => {
+export const ChapterRail: React.FC<ChapterRailProps> = ({ activeChapter, onNavigateChapter }) => {
   return (
     <aside
       aria-label="3D Camera Chapters"

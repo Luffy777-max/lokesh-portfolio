@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Code2,
@@ -16,7 +16,6 @@ import { ChapterId } from '../../types/portfolio';
 import { useDialog } from '../../hooks/useDialog';
 
 interface CommandPaletteProps {
-  open: boolean;
   onClose: () => void;
   onNavigateChapter: (chapter: ChapterId) => void;
   onToggleFreeOrbit: () => void;
@@ -26,7 +25,6 @@ interface CommandPaletteProps {
 }
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
-  open,
   onClose,
   onNavigateChapter,
   onToggleFreeOrbit,
@@ -38,7 +36,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const panelRef = useDialog({ open, onClose, initialFocusRef: inputRef });
+  const panelRef = useDialog({ onClose, initialFocusRef: inputRef });
 
   const actions = useMemo(
     () => [
@@ -154,7 +152,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'lc',
-        label: 'Open LeetCode (@lokesh_777)',
+        label: 'Open LeetCode (@Lokesh_777)',
         group: 'Profiles',
         icon: <ArrowUpRight className="h-4 w-4 text-amber-300" />,
         run: () => {
@@ -163,7 +161,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         },
       },
     ],
-    [onClose, onCopyEmail, onNavigateChapter, onOpenResume, onToggleFreeOrbit]
+    [onClose, onCopyEmail, onNavigateChapter, onOpenResume, onToggleFreeOrbit],
   );
 
   const filtered = useMemo(() => {
@@ -174,14 +172,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     });
   }, [actions, query, sceneReady]);
 
-  useEffect(() => {
-    if (!open) {
-      setQuery('');
-      setSelectedId(null);
-    }
-  }, [open]);
-
-  const activeIndex = Math.max(0, filtered.findIndex((item) => item.id === selectedId));
+  const activeIndex = Math.max(
+    0,
+    filtered.findIndex((item) => item.id === selectedId),
+  );
   const activeItem = filtered[activeIndex];
   const activeId = activeItem ? `cmd-${activeItem.id}` : undefined;
 
@@ -200,8 +194,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     }
   };
 
-  if (!open) return null;
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 px-4 pb-4 pt-[clamp(1rem,5dvh,2rem)] backdrop-blur-sm sm:pt-[clamp(1rem,12dvh,6rem)] no-print"
@@ -212,7 +204,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="w-full max-w-lg overflow-hidden rounded-3xl studio-modal"
+        tabIndex={-1}
+        className="w-full max-w-lg overflow-hidden rounded-3xl studio-modal focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
@@ -262,7 +255,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 type="button"
                 role="option"
                 aria-selected={active}
-                onFocus={() => setSelectedId(item.id)}
+                // The listbox is driven by the input's arrow keys and
+                // aria-activedescendant, so options stay out of the tab order
+                // and never steal focus from the search field.
+                tabIndex={-1}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={item.run}
                 className={`flex min-h-11 w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-sm transition-colors cursor-pointer sm:px-4 ${
                   active ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5'
@@ -279,7 +276,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             );
           })}
         </div>
-        <p role="status" className="break-words px-4 py-6 text-center font-mono text-xs text-slate-400 empty:sr-only">
+        <p
+          role="status"
+          className="break-words px-4 py-6 text-center font-mono text-xs text-slate-400 empty:sr-only"
+        >
           {filtered.length === 0 ? `No command matches “${query.trim()}”.` : ''}
         </p>
       </div>

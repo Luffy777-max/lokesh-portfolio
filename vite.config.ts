@@ -2,15 +2,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-const hasAssignedPort = Boolean(process.env.PASEO_PORT || process.env.PORT);
-const port = Number(process.env.PASEO_PORT || process.env.PORT || 5173);
-const host = process.env.HOST || '127.0.0.1';
-const previewUrl = process.env.ARENA_PREVIEW_URL || '';
+// HOST and PORT come from the environment when a host assigns them; a fixed
+// port is then strict, so a clash fails loudly instead of moving to another port.
+const assignedPort = process.env.PORT;
 const listener = {
-  host,
-  port,
-  strictPort: hasAssignedPort,
-  allowedHosts: URL.canParse(previewUrl) ? [new URL(previewUrl).hostname] : [],
+  host: process.env.HOST || '127.0.0.1',
+  port: Number(assignedPort || 5173),
+  strictPort: Boolean(assignedPort),
 };
 
 export default defineConfig({

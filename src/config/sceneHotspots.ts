@@ -1,4 +1,5 @@
 import { ChapterId } from '../types/portfolio';
+import { PROJECTS_DATA } from './portfolioData';
 
 /**
  * World-space anchors for the projected 2D hotspot pins.
@@ -24,7 +25,7 @@ export const SCENE_HOTSPOTS: {
     id: 'projects',
     code: '03',
     label: 'System Monitor',
-    sublabel: '4 Projects',
+    sublabel: `${PROJECTS_DATA.length} ${PROJECTS_DATA.length === 1 ? 'Project' : 'Projects'}`,
     worldPos: { x: -0.18, y: 1.82, z: -0.58 },
   },
   {

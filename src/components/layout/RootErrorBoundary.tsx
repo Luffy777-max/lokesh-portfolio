@@ -1,4 +1,5 @@
 import React from 'react';
+import { PROFILE_DATA } from '../../config/portfolioData';
 
 interface RootErrorBoundaryState {
   failed: boolean;
@@ -29,8 +30,8 @@ export class RootErrorBoundary extends React.Component<
             Something broke while loading the studio.
           </h1>
           <p className="mt-3 text-sm text-slate-300">
-            Reloading usually fixes it. If it does not, email me directly and I will
-            send the details.
+            Reloading usually fixes it. If it does not, email me directly and I will send the
+            details.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button
@@ -41,10 +42,10 @@ export class RootErrorBoundary extends React.Component<
               Reload
             </button>
             <a
-              href="mailto:lokeshagarwal7700@gmail.com"
+              href={PROFILE_DATA.links.email}
               className="rounded-full border border-white/15 px-5 py-2.5 text-xs font-medium text-white hover:border-white/30"
             >
-              lokeshagarwal7700@gmail.com
+              {PROFILE_DATA.email}
             </a>
           </div>
         </div>

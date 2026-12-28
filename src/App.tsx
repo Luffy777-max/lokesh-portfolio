@@ -1,12 +1,12 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import {
-  KEYCAP_SKILLS,
-  PROFILE_DATA,
-  PROJECTS_DATA,
-} from './config/portfolioData';
+import { KEYCAP_SKILLS, PROFILE_DATA, PROJECTS_DATA } from './config/portfolioData';
 import { useActiveChapterObserver } from './hooks/useActiveChapterObserver';
 import { ChapterId, KeycapSkill, ProjectItem } from './types/portfolio';
-import { DEFAULT_TARGET_NODE, GRAPH_3D_NODES, solveShortestPath3D } from './components/three/dijkstraGraph3D';
+import {
+  DEFAULT_TARGET_NODE,
+  GRAPH_3D_NODES,
+  solveShortestPath3D,
+} from './components/three/dijkstraGraph3D';
 import { CanvasErrorBoundary } from './components/layout/CanvasErrorBoundary';
 import { StudioHeader } from './components/layout/StudioHeader';
 import { ChapterRail } from './components/layout/ChapterRail';
@@ -30,7 +30,7 @@ const initialAlgo = solveShortestPath3D(DEFAULT_TARGET_NODE);
 const StudioWorldCanvas = lazy(() =>
   import('./components/three/StudioWorldCanvas').then((m) => ({
     default: m.StudioWorldCanvas,
-  }))
+  })),
 );
 
 function readSoundPreference(): boolean {
@@ -48,6 +48,15 @@ export const App: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(readSoundPreference);
 
   const [selectedSkill, setSelectedSkill] = useState<KeycapSkill>(KEYCAP_SKILLS[0]);
+  /**
+   * Bumped on every keycap press, including a re-press of the selected skill:
+   * the 3D deck replays the bounce and the switch sound off this counter.
+   */
+  const [skillPressToken, setSkillPressToken] = useState(0);
+  const selectSkill = useCallback((skill: KeycapSkill) => {
+    setSelectedSkill(skill);
+    setSkillPressToken((token) => token + 1);
+  }, []);
   const [selectedProject, setSelectedProject] = useState<ProjectItem>(PROJECTS_DATA[0]);
 
   const [archModalProject, setArchModalProject] = useState<ProjectItem | null>(null);
@@ -134,7 +143,17 @@ export const App: React.FC = () => {
   }, [cmdOpen, freeOrbit, modalOpen]);
 
   return (
-    <div className="relative min-h-screen bg-[#06070b] text-slate-100 selection:bg-sky-400/25 selection:text-sky-100" data-scene={sceneStatus}>
+    <div
+      className="relative min-h-screen bg-[#06070b] text-slate-100 selection:bg-sky-400/25 selection:text-sky-100"
+      data-scene={sceneStatus}
+    >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-white focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-slate-950 focus:shadow-lg no-print"
+      >
+        Skip to content
+      </a>
+
       <CanvasErrorBoundary onUnavailable={onSceneUnavailable}>
         <Suspense
           fallback={
@@ -153,8 +172,10 @@ export const App: React.FC = () => {
             freeOrbit={freeOrbit}
             soundEnabled={soundEnabled}
             hotkeysEnabled={!modalOpen}
+            suspended={modalOpen}
             selectedSkill={selectedSkill}
-            onSelectSkill={setSelectedSkill}
+            skillPressToken={skillPressToken}
+            onSelectSkill={selectSkill}
             selectedProject={selectedProject}
             onSelectProject={setSelectedProject}
             onNavigateChapter={navigateToChapter}
@@ -195,23 +216,19 @@ export const App: React.FC = () => {
       )}
 
       {!freeOrbit && (
-        <ChapterRail
-          activeChapter={activeChapter}
-          onNavigateChapter={navigateToChapter}
-        />
+        <ChapterRail activeChapter={activeChapter} onNavigateChapter={navigateToChapter} />
       )}
 
       <main
+        id="main-content"
+        tabIndex={-1}
         inert={freeOrbit}
-        className={`relative z-10 pointer-events-none transition-opacity duration-300 ${
+        className={`relative z-10 pointer-events-none transition-opacity duration-300 focus:outline-none ${
           freeOrbit ? 'opacity-0 pointer-events-none select-none' : 'opacity-100'
         } ${resumeOpen ? 'no-print' : ''}`}
       >
         <HeroChapter onNavigateChapter={navigateToChapter} />
-        <StackChapter
-          selectedSkill={selectedSkill}
-          onSelectSkill={setSelectedSkill}
-        />
+        <StackChapter selectedSkill={selectedSkill} onSelectSkill={selectSkill} />
         <ProjectsChapter
           selectedProject={selectedProject}
           onSelectProject={setSelectedProject}
@@ -220,7 +237,9 @@ export const App: React.FC = () => {
         <AlgorithmsChapter
           algoStats={algoStats}
           onChooseTarget={chooseTarget}
-          onTrigger3DAlgo={() => chooseTarget((algoStats.targetNode % (GRAPH_3D_NODES.length - 1)) + 1)}
+          onTrigger3DAlgo={() =>
+            chooseTarget((algoStats.targetNode % (GRAPH_3D_NODES.length - 1)) + 1)
+          }
         />
         <ContactChapter
           onOpenResume={() => setResumeOpen(true)}
@@ -228,25 +247,27 @@ export const App: React.FC = () => {
         />
       </main>
 
-      <ArchitectureModal
-        project={archModalProject}
-        onClose={() => setArchModalProject(null)}
-      />
+      {/* Mounted only while open, so every dialog starts from clean state. */}
+      {archModalProject && (
+        <ArchitectureModal
+          key={archModalProject.id}
+          project={archModalProject}
+          onClose={() => setArchModalProject(null)}
+        />
+      )}
 
-      <RecruiterBriefModal
-        open={resumeOpen}
-        onClose={() => setResumeOpen(false)}
-      />
+      {resumeOpen && <RecruiterBriefModal onClose={() => setResumeOpen(false)} />}
 
-      <CommandPalette
-        open={cmdOpen}
-        onClose={() => setCmdOpen(false)}
-        onNavigateChapter={navigateToChapter}
-        sceneReady={sceneReady}
-        onToggleFreeOrbit={toggleFreeOrbit}
-        onOpenResume={() => setResumeOpen(true)}
-        onCopyEmail={copyEmailGlobal}
-      />
+      {cmdOpen && (
+        <CommandPalette
+          onClose={() => setCmdOpen(false)}
+          onNavigateChapter={navigateToChapter}
+          sceneReady={sceneReady}
+          onToggleFreeOrbit={toggleFreeOrbit}
+          onOpenResume={() => setResumeOpen(true)}
+          onCopyEmail={copyEmailGlobal}
+        />
+      )}
 
       {sceneReady && !freeOrbit && (
         <div className="pointer-events-none fixed bottom-5 inset-x-0 z-20 hidden lg:flex justify-center no-print">

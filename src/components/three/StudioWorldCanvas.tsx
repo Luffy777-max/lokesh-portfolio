@@ -4,12 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { playMechanicalThock } from '../../audio/mechanicalSwitchAudio';
 import { KEYCAP_SKILLS, PROJECTS_DATA } from '../../config/portfolioData';
 import { SCENE_HOTSPOTS } from '../../config/sceneHotspots';
-import {
-  ChapterId,
-  HotspotScreenPos,
-  KeycapSkill,
-  ProjectItem,
-} from '../../types/portfolio';
+import { ChapterId, HotspotScreenPos, KeycapSkill, ProjectItem } from '../../types/portfolio';
 import { hotspotStore } from '../../utils/hotspotStore';
 import { CAMERA_CHAPTERS, COMPACT_FRAMING } from './cameraChapters';
 import {
@@ -32,7 +27,11 @@ interface StudioWorldCanvasProps {
   soundEnabled: boolean;
   /** Physical keycap shortcuts are disabled while a modal owns the keyboard. */
   hotkeysEnabled: boolean;
+  /** Stop rendering while a modal covers the scene. */
+  suspended: boolean;
   selectedSkill: KeycapSkill;
+  /** Increments on every keycap press, so a re-press still gives feedback. */
+  skillPressToken: number;
   onSelectSkill: (skill: KeycapSkill) => void;
   selectedProject: ProjectItem;
   onSelectProject: (project: ProjectItem) => void;
@@ -58,7 +57,9 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
   freeOrbit,
   soundEnabled,
   hotkeysEnabled,
+  suspended,
   selectedSkill,
+  skillPressToken,
   onSelectSkill,
   selectedProject,
   onSelectProject,
@@ -77,6 +78,8 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
   const freeOrbitRef = useRef(freeOrbit);
   const soundEnabledRef = useRef(soundEnabled);
   const hotkeysEnabledRef = useRef(hotkeysEnabled);
+  const suspendedRef = useRef(suspended);
+  const stopFrameRef = useRef<(() => void) | null>(null);
   const selectedSkillIdRef = useRef(selectedSkill.id);
   const selectedProjectIdRef = useRef(selectedProject.id);
 
@@ -137,6 +140,17 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     hotkeysEnabledRef.current = hotkeysEnabled;
   }, [hotkeysEnabled]);
 
+  // A modal blurs a full-screen backdrop over the canvas: stop burning frames
+  // behind it, then draw once on resume so the scene is current again.
+  useEffect(() => {
+    suspendedRef.current = suspended;
+    if (suspended) {
+      stopFrameRef.current?.();
+    } else {
+      invalidateRef.current?.();
+    }
+  }, [suspended]);
+
   useEffect(() => {
     onSelectSkillRef.current = onSelectSkill;
     onSelectProjectRef.current = onSelectProject;
@@ -145,11 +159,12 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     onSceneReadyRef.current = onSceneReady;
   });
 
+  // Selection only moves the highlight; press feedback lives in the effect below.
   useEffect(() => {
     const previousId = selectedSkillIdRef.current;
     selectedSkillIdRef.current = selectedSkill.id;
 
-    keycapEntriesRef.current.forEach((entry, idx) => {
+    keycapEntriesRef.current.forEach((entry) => {
       const wasSelected = entry.skill.id === previousId;
       const isSelected = entry.skill.id === selectedSkill.id;
       if (!wasSelected && !isSelected) return;
@@ -160,15 +175,27 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
       oldTex?.dispose();
 
       entry.stemMat.color.set(isSelected ? entry.skill.accent : '#1e293b');
-      if (isSelected) {
-        entry.bounceImpulse = 0.105;
-        if (soundEnabledRef.current) {
-          playMechanicalThock(0.92 + (idx % 5) * 0.04);
-        }
-      }
     });
     invalidateRef.current?.();
   }, [selectedSkill]);
+
+  // Every press replays the bounce and the switch sound, including a re-press of
+  // the selected keycap: React bails out when the skill object does not change,
+  // so the press signal cannot ride on the selection itself.
+  useEffect(() => {
+    if (skillPressToken === 0) return;
+
+    const entries = keycapEntriesRef.current;
+    const idx = entries.findIndex((entry) => entry.skill.id === selectedSkillIdRef.current);
+    const entry = entries[idx];
+    if (!entry) return;
+
+    entry.bounceImpulse = 0.105;
+    if (soundEnabledRef.current) {
+      playMechanicalThock(0.92 + (idx % 5) * 0.04);
+    }
+    invalidateRef.current?.();
+  }, [skillPressToken]);
 
   useEffect(() => {
     selectedProjectIdRef.current = selectedProject.id;
@@ -195,9 +222,13 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
-        !hotkeysEnabledRef.current || e.defaultPrevented || e.isComposing || e.repeat ||
+        !hotkeysEnabledRef.current ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.repeat ||
         (activeChapterRef.current !== 'stack' && !freeOrbitRef.current)
-      ) return;
+      )
+        return;
       const target = e.target;
       if (
         target instanceof HTMLInputElement ||
@@ -315,7 +346,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
     const floorDisc = new THREE.Mesh(
       new THREE.CylinderGeometry(6.5, 6.8, 0.05, 64),
-      new THREE.MeshStandardMaterial({ color: 0x090b12, roughness: 0.85, metalness: 0.2 })
+      new THREE.MeshStandardMaterial({ color: 0x090b12, roughness: 0.85, metalness: 0.2 }),
     );
     floorDisc.position.y = -0.92;
     floorDisc.receiveShadow = true;
@@ -328,7 +359,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
         transparent: true,
         opacity: 0.18,
         side: THREE.DoubleSide,
-      })
+      }),
     );
     floorRing.rotation.x = -Math.PI / 2;
     floorRing.position.y = -0.89;
@@ -337,7 +368,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     // 1. Workstation Desk
     const deskSlab = new THREE.Mesh(
       createSculptedBox(4.75, 0.13, 2.35, 0.14, 0.025),
-      new THREE.MeshStandardMaterial({ color: 0x11141d, roughness: 0.42, metalness: 0.35 })
+      new THREE.MeshStandardMaterial({ color: 0x11141d, roughness: 0.42, metalness: 0.35 }),
     );
     deskSlab.castShadow = true;
     deskSlab.receiveShadow = true;
@@ -357,7 +388,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
     const deskMatMesh = new THREE.Mesh(
       createSculptedBox(3.15, 0.018, 1.38, 0.08, 0.005),
-      new THREE.MeshStandardMaterial({ color: 0x0b0e16, roughness: 0.9, metalness: 0.05 })
+      new THREE.MeshStandardMaterial({ color: 0x0b0e16, roughness: 0.9, metalness: 0.05 }),
     );
     deskMatMesh.position.set(0.15, 0.07, 0.32);
     deskMatMesh.receiveShadow = true;
@@ -368,17 +399,11 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     monitorGroup.position.set(-0.18, 0.07, -0.62);
     studioGroup.add(monitorGroup);
 
-    const standBase = new THREE.Mesh(
-      createSculptedBox(0.68, 0.025, 0.42, 0.05, 0.006),
-      metalMat
-    );
+    const standBase = new THREE.Mesh(createSculptedBox(0.68, 0.025, 0.42, 0.05, 0.006), metalMat);
     standBase.position.y = 0.015;
     monitorGroup.add(standBase);
 
-    const standNeck = new THREE.Mesh(
-      createSculptedBox(0.11, 0.78, 0.09, 0.02, 0.008),
-      metalMat
-    );
+    const standNeck = new THREE.Mesh(createSculptedBox(0.11, 0.78, 0.09, 0.02, 0.008), metalMat);
     standNeck.position.set(0, 0.4, -0.08);
     monitorGroup.add(standNeck);
 
@@ -387,10 +412,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
       roughness: 0.3,
       metalness: 0.65,
     });
-    const monitorBody = new THREE.Mesh(
-      createSculptedBox(2.46, 1.24, 0.07, 0.05, 0.015),
-      bezelMat
-    );
+    const monitorBody = new THREE.Mesh(createSculptedBox(2.46, 1.24, 0.07, 0.05, 0.015), bezelMat);
     monitorBody.position.set(0, 1.09, 0);
     monitorBody.castShadow = true;
     monitorBody.userData = { kind: 'hotspot', chapter: 'projects' as ChapterId };
@@ -405,7 +427,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
     const screenMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2.34, 1.13),
-      new THREE.MeshBasicMaterial({ map: monTex })
+      new THREE.MeshBasicMaterial({ map: monTex }),
     );
     screenMesh.position.set(0, 1.09, 0.037);
     screenMesh.userData = { kind: 'hotspot', chapter: 'projects' as ChapterId };
@@ -417,17 +439,14 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     portraitGroup.rotation.y = 0.38;
     studioGroup.add(portraitGroup);
 
-    const portraitBody = new THREE.Mesh(
-      createSculptedBox(0.84, 1.42, 0.06, 0.04, 0.012),
-      bezelMat
-    );
+    const portraitBody = new THREE.Mesh(createSculptedBox(0.84, 1.42, 0.06, 0.04, 0.012), bezelMat);
     portraitBody.castShadow = true;
     portraitBody.userData = { kind: 'hotspot', chapter: 'contact' as ChapterId };
     portraitGroup.add(portraitBody);
 
     const portraitScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(0.76, 1.32),
-      new THREE.MeshBasicMaterial({ map: makePortraitMonitorTexture() })
+      new THREE.MeshBasicMaterial({ map: makePortraitMonitorTexture() }),
     );
     portraitScreen.position.z = 0.032;
     portraitScreen.userData = { kind: 'hotspot', chapter: 'contact' as ChapterId };
@@ -440,24 +459,18 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
     lampGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.03, 32), metalMat));
 
-    const lampStem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.022, 0.022, 1.48, 16),
-      metalMat
-    );
+    const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.48, 16), metalMat);
     lampStem.position.y = 0.74;
     lampGroup.add(lampStem);
 
-    const lampArm = new THREE.Mesh(
-      createSculptedBox(0.82, 0.035, 0.06, 0.015, 0.006),
-      metalMat
-    );
+    const lampArm = new THREE.Mesh(createSculptedBox(0.82, 0.035, 0.06, 0.015, 0.006), metalMat);
     lampArm.position.set(-0.34, 1.48, 0.14);
     lampArm.rotation.y = -0.35;
     lampGroup.add(lampArm);
 
     const lampLed = new THREE.Mesh(
       new THREE.PlaneGeometry(0.68, 0.035),
-      new THREE.MeshBasicMaterial({ color: 0xfef3c7, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: 0xfef3c7, side: THREE.DoubleSide }),
     );
     lampLed.position.set(-0.34, 1.46, 0.14);
     lampLed.rotation.x = Math.PI / 2;
@@ -470,7 +483,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
     const mugBody = new THREE.Mesh(
       new THREE.CylinderGeometry(0.11, 0.095, 0.23, 28),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.1 })
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.1 }),
     );
     mugBody.position.y = 0.115;
     mugBody.castShadow = true;
@@ -484,7 +497,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
     const kbCase = new THREE.Mesh(
       createSculptedBox(1.76, 0.11, 1.56, 0.09, 0.02),
-      new THREE.MeshStandardMaterial({ color: 0x181d2a, roughness: 0.32, metalness: 0.78 })
+      new THREE.MeshStandardMaterial({ color: 0x181d2a, roughness: 0.32, metalness: 0.78 }),
     );
     kbCase.castShadow = true;
     kbCase.receiveShadow = true;
@@ -498,12 +511,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     });
     const stemGeo = new THREE.BoxGeometry(0.22, 0.05, 0.22);
 
-    const interactables: THREE.Object3D[] = [
-      monitorBody,
-      screenMesh,
-      portraitBody,
-      portraitScreen,
-    ];
+    const interactables: THREE.Object3D[] = [monitorBody, screenMesh, portraitBody, portraitScreen];
 
     const keyEntries: typeof keycapEntriesRef.current = [];
 
@@ -560,9 +568,15 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     const monolithEntries: typeof monolithMatsRef.current = [];
     const tileLabelMeshes: { mesh: THREE.Mesh; proj: ProjectItem }[] = [];
 
+    // Centre the row on the same point for any project count, so four tiles
+    // land exactly where the original fixed layout put them.
+    const tileSpacing = 0.46;
+    const tileRowCenter = -0.93;
+    const tileStartX = tileRowCenter - ((PROJECTS_DATA.length - 1) * tileSpacing) / 2;
+
     PROJECTS_DATA.forEach((proj, idx) => {
       const mGroup = new THREE.Group();
-      const mx = -1.62 + idx * 0.46;
+      const mx = tileStartX + idx * tileSpacing;
       const my = 1.98;
       const mz = -0.82;
       mGroup.position.set(mx, my, mz);
@@ -577,16 +591,13 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
         metalness: 0.7,
       });
 
-      const tileMesh = new THREE.Mesh(
-        createSculptedBox(0.38, 0.22, 0.04, 0.03, 0.008),
-        borderMat
-      );
+      const tileMesh = new THREE.Mesh(createSculptedBox(0.38, 0.22, 0.04, 0.03, 0.008), borderMat);
       tileMesh.userData = { kind: 'projectTile', projectId: proj.id };
       mGroup.add(tileMesh);
 
       const tileLabel = new THREE.Mesh(
         new THREE.PlaneGeometry(0.34, 0.18),
-        new THREE.MeshBasicMaterial({ map: makeProjectTileTexture(proj) })
+        new THREE.MeshBasicMaterial({ map: makeProjectTileTexture(proj) }),
       );
       tileLabel.position.z = 0.022;
       tileLabel.userData = { kind: 'projectTile', projectId: proj.id };
@@ -606,8 +617,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
           if (disposed) return;
           if (monitorCanvasRef.current) {
             const proj =
-              PROJECTS_DATA.find((p) => p.id === selectedProjectIdRef.current) ||
-              PROJECTS_DATA[0];
+              PROJECTS_DATA.find((p) => p.id === selectedProjectIdRef.current) || PROJECTS_DATA[0];
             drawUltrawideMonitorScreen(monitorCanvasRef.current.ctx, proj);
             monitorCanvasRef.current.texture.needsUpdate = true;
           }
@@ -642,7 +652,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     // 7. Compute Server Monolith & Live 3D Dijkstra Graph
     const serverTower = new THREE.Mesh(
       createSculptedBox(0.58, 1.55, 0.58, 0.06, 0.015),
-      new THREE.MeshStandardMaterial({ color: 0x0e131f, roughness: 0.32, metalness: 0.75 })
+      new THREE.MeshStandardMaterial({ color: 0x0e131f, roughness: 0.32, metalness: 0.75 }),
     );
     serverTower.position.set(3.25, -0.1, -1.35);
     serverTower.castShadow = true;
@@ -663,9 +673,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
     const graphNodeMeshes: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial }[] = [];
     const nodeSphereGeo = new THREE.IcosahedronGeometry(0.085, lowPower ? 1 : 2);
-    const nodePositions = GRAPH_3D_NODES.map(
-      (p) => new THREE.Vector3(p.x, p.y, p.z)
-    );
+    const nodePositions = GRAPH_3D_NODES.map((p) => new THREE.Vector3(p.x, p.y, p.z));
 
     GRAPH_3D_NODES.forEach((_, idx) => {
       const mat = new THREE.MeshStandardMaterial({
@@ -762,7 +770,11 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
         parallax.tx = pointerNdc.x;
         parallax.ty = pointerNdc.y;
       }
-      renderer.domElement.style.cursor = data ? 'pointer' : freeOrbitRef.current ? 'grab' : 'default';
+      renderer.domElement.style.cursor = data
+        ? 'pointer'
+        : freeOrbitRef.current
+          ? 'grab'
+          : 'default';
       setHoveredKey(!reduceMotion && data?.kind === 'keycap' ? data.skillIndex : -1);
     };
 
@@ -818,7 +830,8 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('click', onCanvasClick);
 
-    const header = document.querySelector('[data-studio-header]') ?? document.querySelector('header');
+    const header =
+      document.querySelector('[data-studio-header]') ?? document.querySelector('header');
     const compactCardTop = compactCardTopRef.current;
     let compactFraming = false;
     let frameFraction = 1;
@@ -898,13 +911,19 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
       visible: false,
     }));
     const hotspotAnchors = SCENE_HOTSPOTS.map(
-      (hs) => new THREE.Vector3(hs.worldPos.x, hs.worldPos.y, hs.worldPos.z)
+      (hs) => new THREE.Vector3(hs.worldPos.x, hs.worldPos.y, hs.worldPos.z),
     );
 
     let lastHotspotEmit = -Infinity;
 
     const scheduleFrame = () => {
-      if (rafId === null && !contextLost && !disposed && !document.hidden) {
+      if (
+        rafId === null &&
+        !contextLost &&
+        !disposed &&
+        !document.hidden &&
+        !suspendedRef.current
+      ) {
         rafId = requestAnimationFrame(animate);
       }
     };
@@ -958,7 +977,8 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
       for (let i = 0; i < monolithEntries.length; i++) {
         const m = monolithEntries[i];
-        m.group.position.y = m.baseY + (reduceMotion ? 0 : Math.sin(elapsed * 1.6 + i * 0.9) * 0.025);
+        m.group.position.y =
+          m.baseY + (reduceMotion ? 0 : Math.sin(elapsed * 1.6 + i * 0.9) * 0.025);
       }
       motes.rotation.y = reduceMotion ? 0 : elapsed * 0.012;
 
@@ -1006,8 +1026,11 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
           const edge = graphEdgeLines[i];
           const idxA = pathRanks[edge.a];
           const idxB = pathRanks[edge.b];
-          const isPathEdge = idxA >= 0 && idxB >= 0 &&
-            Math.abs(idxA - idxB) === 1 && Math.max(idxA, idxB) <= activeStep;
+          const isPathEdge =
+            idxA >= 0 &&
+            idxB >= 0 &&
+            Math.abs(idxA - idxB) === 1 &&
+            Math.max(idxA, idxB) <= activeStep;
           edge.mat.color.setHex(isPathEdge ? 0x38bdf8 : 0x334155);
           edge.mat.opacity = isPathEdge ? 0.95 : 0.32;
         }
@@ -1016,7 +1039,9 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
       for (let idx = 0; idx < graphNodeMeshes.length; idx++) {
         const { mesh } = graphNodeMeshes[idx];
         const goalScale = pathRanks[idx] >= 0 && pathRanks[idx] <= activeStep ? 1.18 : 1;
-        const nextScale = reduceMotion ? goalScale : THREE.MathUtils.lerp(mesh.scale.x, goalScale, delta * 8);
+        const nextScale = reduceMotion
+          ? goalScale
+          : THREE.MathUtils.lerp(mesh.scale.x, goalScale, delta * 8);
         if (nextScale !== mesh.scale.x) mesh.scale.setScalar(nextScale);
       }
 
@@ -1032,10 +1057,11 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
         if (compactFraming) {
           const frame = COMPACT_FRAMING[chapter];
           const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-          const distance = Math.max(
-            frame.width / (2 * tangent * camera.aspect),
-            frame.height / (2 * tangent * frameFraction)
-          ) + 0.55;
+          const distance =
+            Math.max(
+              frame.width / (2 * tangent * camera.aspect),
+              frame.height / (2 * tangent * frameFraction),
+            ) + 0.55;
           desiredTarget.copy(frame.target);
           desiredPos.sub(chapterCfg.target).normalize().multiplyScalar(distance).add(desiredTarget);
         } else if (!isCoarsePointer) {
@@ -1054,7 +1080,8 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
       renderer.render(scene, camera);
 
-      const showHotspots = viewportW >= DESKTOP_WIDTH &&
+      const showHotspots =
+        viewportW >= DESKTOP_WIDTH &&
         (orbiting || activeChapterRef.current === 'hero' || activeChapterRef.current === 'contact');
       if (!showHotspots) {
         // Force a publication when the overlay becomes visible again, even if the
@@ -1129,7 +1156,8 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
       reportSceneReady(true);
     };
 
-    const frameObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(handleResize) : null;
+    const frameObserver =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(handleResize) : null;
     if (header) frameObserver?.observe(header);
     if (compactCardTop) frameObserver?.observe(compactCardTop);
     window.addEventListener('resize', handleResize);
@@ -1140,6 +1168,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
     invalidateRef.current = scheduleFrame;
+    stopFrameRef.current = stopFrame;
     handleResize();
     reportSceneReady(true);
 
@@ -1165,11 +1194,19 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
       const materials = new Set<THREE.Material>();
       const textures = new Set<THREE.Texture>();
       scene.traverse((object) => {
-        if (!(object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points)) return;
+        if (!(
+          object instanceof THREE.Mesh ||
+          object instanceof THREE.Line ||
+          object instanceof THREE.Points
+        ))
+          return;
         geometries.add(object.geometry);
-        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        for (const material of Array.isArray(object.material)
+          ? object.material
+          : [object.material]) {
           materials.add(material);
-          if ('map' in material && material.map instanceof THREE.Texture) textures.add(material.map);
+          if ('map' in material && material.map instanceof THREE.Texture)
+            textures.add(material.map);
         }
       });
       textures.forEach((texture) => texture.dispose());
@@ -1182,6 +1219,7 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
 
       sceneReadyRef.current = false;
       invalidateRef.current = null;
+      stopFrameRef.current = null;
       controlsRef.current = null;
       monitorCanvasRef.current = null;
       keycapEntriesRef.current = [];
@@ -1193,11 +1231,20 @@ export const StudioWorldCanvas: React.FC<StudioWorldCanvasProps> = ({
   return (
     <div
       className="fixed inset-0 z-0 no-print"
-      style={webglUnavailable ? {
-        background: 'radial-gradient(circle at 62% 45%, #0d1b2e 0%, #06070b 62%, #05060a 100%)',
-      } : undefined}
+      style={
+        webglUnavailable
+          ? {
+              background:
+                'radial-gradient(circle at 62% 45%, #0d1b2e 0%, #06070b 62%, #05060a 100%)',
+            }
+          : undefined
+      }
     >
-      <div ref={containerRef} aria-hidden="true" className={`absolute inset-0 ${webglUnavailable ? 'invisible' : ''}`} />
+      <div
+        ref={containerRef}
+        aria-hidden="true"
+        className={`absolute inset-0 ${webglUnavailable ? 'invisible' : ''}`}
+      />
       <div
         ref={compactCardTopRef}
         aria-hidden="true"

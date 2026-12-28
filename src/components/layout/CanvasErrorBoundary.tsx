@@ -35,8 +35,7 @@ export class CanvasErrorBoundary extends React.Component<
           aria-hidden="true"
           className="fixed inset-0 z-0 no-print"
           style={{
-            background:
-              'radial-gradient(circle at 62% 45%, #0d1b2e 0%, #06070b 62%, #05060a 100%)',
+            background: 'radial-gradient(circle at 62% 45%, #0d1b2e 0%, #06070b 62%, #05060a 100%)',
           }}
         />
       );

@@ -12,8 +12,8 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     /* fall through to the legacy path */
   }
 
+  const area = document.createElement('textarea');
   try {
-    const area = document.createElement('textarea');
     area.value = text;
     area.setAttribute('readonly', '');
     area.style.position = 'fixed';
@@ -21,10 +21,11 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     area.style.opacity = '0';
     document.body.appendChild(area);
     area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    return ok;
+    return document.execCommand('copy');
   } catch {
     return false;
+  } finally {
+    // Even a throwing execCommand must not leave the hidden textarea behind.
+    area.remove();
   }
 }

@@ -20,15 +20,23 @@
     />
     <meta
       property="og:description"
-      content="Walk through a 3D developer studio: 16 mechanical keycap skills, four real projects with system topologies, and verified competitive-programming profiles."
+      content="Walk through a 3D developer studio: 16 mechanical keycap skills, shipped projects with system topologies, and linked competitive-programming profiles."
     />
     <!--
-      Social scrapers need absolute URLs. Once the site is deployed, prefix these
-      two image paths with the production origin (and add og:url + canonical).
+      Social scrapers need absolute URLs. If the production origin ever changes,
+      update it here, in public/sitemap.xml and in public/robots.txt.
     -->
-    <meta property="og:image" content="/og-cover.png" />
+    <meta property="og:url" content="https://lokesh-portfolio-one-green.vercel.app/" />
+    <meta
+      property="og:image"
+      content="https://lokesh-portfolio-one-green.vercel.app/og-cover.png"
+    />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Lokesh Agarwal, full-stack developer: a 3D studio with a workstation, a 16-key mechanical keycap deck and project monitors."
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
@@ -36,11 +44,19 @@
     />
     <meta
       name="twitter:description"
-      content="Walk through a 3D developer studio: 16 mechanical keycap skills, four real projects with system topologies, and verified competitive-programming profiles."
+      content="Walk through a 3D developer studio: 16 mechanical keycap skills, shipped projects with system topologies, and linked competitive-programming profiles."
     />
-    <meta name="twitter:image" content="/og-cover.png" />
+    <meta
+      name="twitter:image"
+      content="https://lokesh-portfolio-one-green.vercel.app/og-cover.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Lokesh Agarwal, full-stack developer: a 3D studio with a workstation, a 16-key mechanical keycap deck and project monitors."
+    />
 
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="canonical" href="https://lokesh-portfolio-one-green.vercel.app/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <script type="application/ld+json">
       {
@@ -48,6 +64,7 @@
         "@type": "Person",
         "name": "Lokesh Agarwal",
         "jobTitle": "Full-Stack Developer",
+        "url": "https://lokesh-portfolio-one-green.vercel.app/",
         "email": "mailto:lokeshagarwal7700@gmail.com",
         "affiliation": {
           "@type": "CollegeOrUniversity",
@@ -71,7 +88,9 @@
       }
     </script>
   </head>
-  <body class="bg-[#06070b] text-slate-100 antialiased selection:bg-sky-400/25 selection:text-sky-100 overflow-x-hidden">
+  <body
+    class="bg-[#06070b] text-slate-100 antialiased selection:bg-sky-400/25 selection:text-sky-100 overflow-x-hidden"
+  >
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

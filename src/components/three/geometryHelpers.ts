@@ -9,7 +9,7 @@ export function createSculptedBox(
   height: number,
   depth: number,
   radius = 0.06,
-  bevel = 0.02
+  bevel = 0.02,
 ): THREE.BufferGeometry {
   const w = Math.max(0.01, width - bevel * 2);
   const d = Math.max(0.01, depth - bevel * 2);

@@ -29,8 +29,7 @@ export const AlgorithmsChapter: React.FC<AlgorithmsChapterProps> = ({
           </div>
 
           <h2 className="mt-3 font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
-            Clean Logic Under{' '}
-            <span className="text-studio-gradient">Strict Time Limits.</span>
+            Clean Logic Under <span className="text-studio-gradient">Strict Time Limits.</span>
           </h2>
 
           <p className="mt-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -61,9 +60,7 @@ export const AlgorithmsChapter: React.FC<AlgorithmsChapterProps> = ({
                       @{cp.handle}
                     </span>
                   </div>
-                  <div className="mt-0.5 font-mono text-[11px] text-slate-400">
-                    {cp.focus}
-                  </div>
+                  <div className="mt-0.5 font-mono text-[11px] text-slate-400">{cp.focus}</div>
                 </div>
                 <span className="max-w-full font-mono text-xs text-sky-300 group-hover:translate-x-0.5 transition-transform sm:text-right">
                   <span className="flex items-center gap-1 sm:justify-end">
@@ -84,7 +81,8 @@ export const AlgorithmsChapter: React.FC<AlgorithmsChapterProps> = ({
                   <span className="text-emerald-300">
                     {algoStats.pathOrder.map((node) => `v${node}`).join(' → ')}
                   </span>{' '}
-                  • cost <strong className="text-white">{algoStats.distance}</strong> • {algoStats.hops} hops
+                  • cost <strong className="text-white">{algoStats.distance}</strong> •{' '}
+                  {algoStats.hops} hops
                 </>
               ) : (
                 <span>No path from v0 to v{algoStats.targetNode} • cost ∞</span>
@@ -99,7 +97,9 @@ export const AlgorithmsChapter: React.FC<AlgorithmsChapterProps> = ({
                   className="studio-touch-target rounded-xl border border-white/15 bg-slate-900 px-2 text-base text-white"
                 >
                   {GRAPH_3D_NODES.slice(1).map((_, index) => (
-                    <option key={index + 1} value={index + 1}>v{index + 1}</option>
+                    <option key={index + 1} value={index + 1}>
+                      v{index + 1}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -114,9 +114,7 @@ export const AlgorithmsChapter: React.FC<AlgorithmsChapterProps> = ({
             </div>
           </div>
 
-          <p className="mt-3 font-mono text-[11px] text-slate-400">
-            {CP_VERIFICATION_NOTE}
-          </p>
+          <p className="mt-3 font-mono text-[11px] text-slate-400">{CP_VERIFICATION_NOTE}</p>
         </div>
       </div>
     </section>

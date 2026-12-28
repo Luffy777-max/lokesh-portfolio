@@ -4,19 +4,19 @@ const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 interface UseDialogOptions {
-  open: boolean;
   onClose: () => void;
   initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 /**
- * Shared modal behaviour: Escape closes, focus moves into the dialog on open,
- * Tab stays inside it, and focus returns to the trigger on close.
+ * Shared modal behaviour for a dialog that is mounted only while it is open:
+ * Escape closes, focus moves in on mount, Tab stays inside in both directions,
+ * and focus returns to the trigger on unmount.
  *
  * `onClose` is held in a ref so an inline arrow prop cannot re-run the effect
  * (and steal focus back) on every parent render.
  */
-export function useDialog({ open, onClose, initialFocusRef }: UseDialogOptions) {
+export function useDialog({ onClose, initialFocusRef }: UseDialogOptions) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
 
@@ -25,18 +25,19 @@ export function useDialog({ open, onClose, initialFocusRef }: UseDialogOptions) 
   });
 
   useEffect(() => {
-    if (!open) return;
-
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
 
-    const timer = window.setTimeout(() => {
-      const target =
-        initialFocusRef?.current ??
-        panel?.querySelector<HTMLElement>(FOCUSABLE) ??
-        panel;
-      target?.focus?.();
-    }, 20);
+    // `tabIndex >= 0` drops anything the palette deliberately takes out of the
+    // tab order (e.g. listbox options that are driven by arrow keys).
+    const focusables = () =>
+      panel
+        ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+            (el) => el.tabIndex >= 0,
+          )
+        : [];
+
+    (initialFocusRef?.current ?? focusables()[0] ?? panel)?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -46,13 +47,27 @@ export function useDialog({ open, onClose, initialFocusRef }: UseDialogOptions) 
       }
       if (event.key !== 'Tab' || !panel) return;
 
-      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (items.length === 0) return;
+      const items = focusables();
+      if (items.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+
       const first = items[0];
       const last = items[items.length - 1];
       const active = document.activeElement as HTMLElement | null;
+      const inside = !!active && panel.contains(active);
 
-      if (event.shiftKey && (active === first || !panel.contains(active))) {
+      if (!inside) {
+        // Focus is outside the panel (or has not landed yet): pull it back in,
+        // whichever way the key is travelling.
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
+
+      if (event.shiftKey && active === first) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && active === last) {
@@ -63,11 +78,10 @@ export function useDialog({ open, onClose, initialFocusRef }: UseDialogOptions) 
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.clearTimeout(timer);
       window.removeEventListener('keydown', onKeyDown);
       previouslyFocused?.focus?.();
     };
-  }, [open, initialFocusRef]);
+  }, [initialFocusRef]);
 
   return panelRef;
 }

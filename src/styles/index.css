@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 :root {
   --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
@@ -26,12 +26,18 @@ html {
   outline-offset: 2px;
 }
 
-h1, h2, h3, h4, .font-display {
+h1,
+h2,
+h3,
+h4,
+.font-display {
   font-family: var(--font-display);
   letter-spacing: -0.03em;
 }
 
-code, pre, .font-mono {
+code,
+pre,
+.font-mono {
   font-family: var(--font-mono);
 }
 
@@ -55,11 +61,7 @@ code, pre, .font-mono {
 
 /* Minimalist Studio Frosted Glass — airy, calm, never noisy */
 .studio-card {
-  background: linear-gradient(
-    160deg,
-    rgba(12, 14, 22, 0.86) 0%,
-    rgba(8, 9, 15, 0.92) 100%
-  );
+  background: linear-gradient(160deg, rgba(12, 14, 22, 0.86) 0%, rgba(8, 9, 15, 0.92) 100%);
   backdrop-filter: blur(22px) saturate(135%);
   -webkit-backdrop-filter: blur(22px) saturate(135%);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -76,11 +78,7 @@ code, pre, .font-mono {
 }
 
 .studio-modal {
-  background: linear-gradient(
-    160deg,
-    rgba(13, 16, 26, 0.95) 0%,
-    rgba(8, 10, 17, 0.98) 100%
-  );
+  background: linear-gradient(160deg, rgba(13, 16, 26, 0.95) 0%, rgba(8, 10, 17, 0.98) 100%);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -167,13 +165,17 @@ code, pre, .font-mono {
   scroll-margin-block-start: var(--studio-header-clearance);
 }
 
-main[inert] .studio-chapter-card { pointer-events: none; }
+main[inert] .studio-chapter-card {
+  pointer-events: none;
+}
 
-[data-scene="unavailable"] {
+[data-scene='unavailable'] {
   background: radial-gradient(ellipse at 68% 12%, #101d34, var(--studio-bg) 60%);
 }
 
-[data-scene="unavailable"] :is(canvas, .studio-scene-hint) { display: none; }
+[data-scene='unavailable'] :is(canvas, .studio-scene-hint) {
+  display: none;
+}
 
 @media (min-width: 640px) {
   .studio-header {
@@ -190,24 +192,28 @@ main[inert] .studio-chapter-card { pointer-events: none; }
     background: rgba(12, 14, 22, 0.94);
   }
 
-  [data-scene="unavailable"] .studio-chapter {
+  [data-scene='unavailable'] .studio-chapter {
     min-height: auto;
     padding-block: 3rem;
   }
 
-  [data-scene="unavailable"] .studio-chapter:first-child {
+  [data-scene='unavailable'] .studio-chapter:first-child {
     padding-block-start: var(--studio-header-clearance);
   }
 
-  [data-scene="unavailable"] .studio-chapter + .studio-chapter {
+  [data-scene='unavailable'] .studio-chapter + .studio-chapter {
     scroll-margin-block-start: calc(var(--studio-header-clearance) - 3rem);
   }
 }
 
 /* Short landscape viewports need room to scroll the full card past the header. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
-  .studio-chapter { padding-block-start: var(--studio-header-clearance); }
-  .studio-chapter-card { margin-inline-start: 0; }
+  .studio-chapter {
+    padding-block-start: var(--studio-header-clearance);
+  }
+  .studio-chapter-card {
+    margin-inline-start: 0;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -216,7 +222,9 @@ main[inert] .studio-chapter-card { pointer-events: none; }
     padding-block: var(--studio-header-clearance) 4rem;
   }
 
-  .studio-chapter-card { margin-inline: 0; }
+  .studio-chapter-card {
+    margin-inline: 0;
+  }
 }
 
 @media (min-width: 1024px) and (pointer: fine) {

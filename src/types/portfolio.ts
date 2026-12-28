@@ -10,11 +10,7 @@ export interface HotspotScreenPos {
   visible: boolean;
 }
 
-export type SkillCategory =
-  | 'Languages'
-  | 'Frontend'
-  | 'Backend & Data'
-  | 'Cloud & Infra';
+export type SkillCategory = 'Languages' | 'Frontend' | 'Backend & Data' | 'Cloud & Infra';
 
 /** core = used in shipped work, familiar = comfortable, exploring = learning. */
 export type SkillLevel = 'core' | 'familiar' | 'exploring';

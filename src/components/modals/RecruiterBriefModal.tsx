@@ -1,16 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Check,
-  Copy,
-  ExternalLink,
-  GraduationCap,
-  Mail,
-  Printer,
-  X,
-} from 'lucide-react';
+import { Check, Copy, ExternalLink, GraduationCap, Mail, Printer, X } from 'lucide-react';
 import {
   CP_PROFILES,
   CP_VERIFICATION_NOTE,
+  CP_VERIFIED_ON,
   KEYCAP_SKILLS,
   PROFILE_DATA,
   PROJECTS_DATA,
@@ -18,10 +11,10 @@ import {
 } from '../../config/portfolioData';
 import { SkillLevel } from '../../types/portfolio';
 import { copyToClipboard } from '../../utils/clipboard';
+import { formatIsoDate } from '../../utils/dates';
 import { useDialog } from '../../hooks/useDialog';
 
 interface RecruiterBriefModalProps {
-  open: boolean;
   onClose: () => void;
 }
 
@@ -33,7 +26,7 @@ const byLevel = (level: SkillLevel) =>
 function plainTextSummary() {
   const work = PROJECTS_DATA.map(
     (project) =>
-      `- ${project.title}${project.liveUrl ? ` (${project.liveUrl})` : ''}\n  ${project.summary}`
+      `- ${project.title}${project.liveUrl ? ` (${project.liveUrl})` : ''}\n  ${project.summary}`,
   ).join('\n');
 
   return [
@@ -50,9 +43,8 @@ function plainTextSummary() {
     `- Exploring: ${byLevel('exploring').join(', ')}`,
     '',
     'COMPETITIVE PROGRAMMING',
-    ...CP_PROFILES.map(
-      (cp) => `- ${cp.platform} @${cp.handle}: ${cp.stat} (${cp.rank})`
-    ),
+    ...CP_PROFILES.map((cp) => `- ${cp.platform} @${cp.handle}: ${cp.stat} (${cp.rank})`),
+    `- Figures as of ${formatIsoDate(CP_VERIFIED_ON)}`,
     '',
     'SELECTED WORK',
     work,
@@ -60,25 +52,18 @@ function plainTextSummary() {
 }
 
 /** A one-screen snapshot a recruiter can read, copy or print. */
-export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
-  open,
-  onClose,
-}) => {
-  const [copyResult, setCopyResult] = useState<{ target: 'summary' | 'email'; ok: boolean } | null>(null);
+export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({ onClose }) => {
+  const [copyResult, setCopyResult] = useState<{ target: 'summary' | 'email'; ok: boolean } | null>(
+    null,
+  );
   const closeRef = useRef<HTMLButtonElement | null>(null);
-  const panelRef = useDialog({ open, onClose, initialFocusRef: closeRef });
+  const panelRef = useDialog({ onClose, initialFocusRef: closeRef });
 
   useEffect(() => {
-    if (!open) setCopyResult(null);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || !copyResult?.ok) return;
+    if (!copyResult?.ok) return;
     const timer = window.setTimeout(() => setCopyResult(null), 2200);
     return () => window.clearTimeout(timer);
-  }, [open, copyResult]);
-
-  if (!open) return null;
+  }, [copyResult]);
 
   const copy = async (text: string, target: 'summary' | 'email') => {
     const panel = panelRef.current;
@@ -131,11 +116,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
               onClick={() => copy(plainTextSummary(), 'summary')}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-100 transition-colors cursor-pointer"
             >
-              {copiedSummary ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
+              {copiedSummary ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copiedSummary ? 'Copied brief' : 'Copy summary'}</span>
             </button>
             <button
@@ -224,6 +205,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                       href={project.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`${project.shortTitle} live app`}
                       className="text-emerald-300 hover:underline inline-flex items-center gap-1 print:text-slate-700"
                     >
                       Live <ExternalLink className="h-2.5 w-2.5 print:hidden" />
@@ -233,6 +215,7 @@ export const RecruiterBriefModal: React.FC<RecruiterBriefModalProps> = ({
                     href={project.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label={`${project.shortTitle} source code`}
                     className="text-slate-300 hover:text-white inline-flex items-center gap-1 print:text-slate-700"
                   >
                     Code <ExternalLink className="h-2.5 w-2.5 print:hidden" />

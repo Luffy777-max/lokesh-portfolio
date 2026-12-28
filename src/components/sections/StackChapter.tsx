@@ -7,10 +7,7 @@ interface StackChapterProps {
   onSelectSkill: (skill: KeycapSkill) => void;
 }
 
-export const StackChapter: React.FC<StackChapterProps> = ({
-  selectedSkill,
-  onSelectSkill,
-}) => {
+export const StackChapter: React.FC<StackChapterProps> = ({ selectedSkill, onSelectSkill }) => {
   return (
     <section
       id="chapter-stack"
@@ -36,9 +33,7 @@ export const StackChapter: React.FC<StackChapterProps> = ({
                 boxShadow: `0 0 12px ${selectedSkill.accent}`,
               }}
             />
-            <h2 className="font-display text-2xl font-bold text-white">
-              {selectedSkill.name}
-            </h2>
+            <h2 className="font-display text-2xl font-bold text-white">{selectedSkill.name}</h2>
           </div>
 
           <div className="mt-1 flex items-center gap-2 font-mono text-[11px] text-slate-400">
@@ -67,7 +62,9 @@ export const StackChapter: React.FC<StackChapterProps> = ({
 
           <div className="mt-4 border-t border-white/8 pt-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] text-slate-400">
-              <span><span className="studio-scene-hint">CLICK 3D KEYS OR </span>TAP BELOW</span>
+              <span>
+                <span className="studio-scene-hint">CLICK 3D KEYS OR </span>TAP BELOW
+              </span>
               <span>16 KEYS</span>
             </div>
             <div role="group" aria-label="Skill keycaps" className="grid grid-cols-4 gap-1.5">
@@ -78,7 +75,9 @@ export const StackChapter: React.FC<StackChapterProps> = ({
                     key={sk.id}
                     type="button"
                     aria-pressed={active}
-                    aria-label={`${sk.name} — ${SKILL_LEVEL_LABEL[sk.level]}`}
+                    // The visible keycap label must appear in the accessible
+                    // name (WCAG 2.5.3), so voice control can say "click TS".
+                    aria-label={`${sk.keyLabel} — ${sk.name} — ${SKILL_LEVEL_LABEL[sk.level]}`}
                     onClick={() => onSelectSkill(sk)}
                     className={`studio-touch-target rounded-lg py-1.5 font-mono text-[11px] transition-colors cursor-pointer ${
                       active

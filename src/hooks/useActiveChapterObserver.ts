@@ -9,9 +9,7 @@ import { ChapterId } from '../types/portfolio';
  * threshold may never fire. Instead the section whose box is closest to the
  * viewport centre wins, measured on a rAF-throttled scroll listener.
  */
-export function useActiveChapterObserver(
-  onChapterChange: (chapter: ChapterId) => void
-): void {
+export function useActiveChapterObserver(onChapterChange: (chapter: ChapterId) => void): void {
   const callbackRef = useRef(onChapterChange);
 
   useEffect(() => {
@@ -19,9 +17,7 @@ export function useActiveChapterObserver(
   });
 
   useEffect(() => {
-    const sections = Array.from(
-      document.querySelectorAll<HTMLElement>('section[data-chapter]')
-    );
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('section[data-chapter]'));
     if (sections.length === 0) return;
 
     let rafId = 0;

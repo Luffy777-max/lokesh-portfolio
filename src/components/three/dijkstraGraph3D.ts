@@ -94,5 +94,10 @@ export function solveShortestPath3D(targetNode: number): GraphRoute {
     pathOrder.reverse();
   }
 
-  return { targetNode, pathOrder, distance: dist[targetNode], hops: Math.max(0, pathOrder.length - 1) };
+  return {
+    targetNode,
+    pathOrder,
+    distance: dist[targetNode],
+    hops: Math.max(0, pathOrder.length - 1),
+  };
 }

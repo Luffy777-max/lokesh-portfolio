@@ -1,10 +1,7 @@
 import * as THREE from 'three';
 import { ChapterId } from '../../types/portfolio';
 
-export const CAMERA_CHAPTERS: Record<
-  ChapterId,
-  { pos: THREE.Vector3; target: THREE.Vector3 }
-> = {
+export const CAMERA_CHAPTERS: Record<ChapterId, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
   // Ch 01: UI on Left -> Desk & Studio Island framed cleanly on Center-Right
   hero: {
     pos: new THREE.Vector3(-1.65, 2.35, 6.25),

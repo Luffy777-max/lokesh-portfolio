@@ -1,10 +1,7 @@
 import * as THREE from 'three';
 import { KeycapSkill, ProjectItem } from '../../types/portfolio';
 
-export function makeKeycapTexture(
-  skill: KeycapSkill,
-  isActive: boolean
-): THREE.CanvasTexture {
+export function makeKeycapTexture(skill: KeycapSkill, isActive: boolean): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -48,7 +45,7 @@ export function makeKeycapTexture(
 
 export function drawUltrawideMonitorScreen(
   ctx: CanvasRenderingContext2D,
-  project: ProjectItem
+  project: ProjectItem,
 ): void {
   const W = 1024;
   const H = 512;
@@ -216,7 +213,7 @@ export function makePortraitMonitorTexture(): THREE.CanvasTexture {
   ctx.fillText('VERDICT: ACCEPTED (0.008s)', 38, 656);
   ctx.fillStyle = '#94a3b8';
   ctx.font = '500 14px "JetBrains Mono", monospace';
-  ctx.fillText('CF @luffy_x • LC @lokesh_777', 38, 680);
+  ctx.fillText('CF @Luffy_x • LC @Lokesh_777', 38, 680);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

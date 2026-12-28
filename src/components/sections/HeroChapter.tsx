@@ -9,11 +9,7 @@ interface HeroChapterProps {
 
 export const HeroChapter: React.FC<HeroChapterProps> = ({ onNavigateChapter }) => {
   return (
-    <section
-      id="chapter-hero"
-      data-chapter="hero"
-      className="studio-chapter px-4 sm:px-8 lg:px-14"
-    >
+    <section id="chapter-hero" data-chapter="hero" className="studio-chapter px-4 sm:px-8 lg:px-14">
       <div className="mx-auto w-full max-w-7xl">
         <div className="studio-chapter-card pointer-events-auto max-w-md rounded-3xl studio-card p-4 sm:p-8">
           <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-sky-300">
@@ -24,14 +20,10 @@ export const HeroChapter: React.FC<HeroChapterProps> = ({ onNavigateChapter }) =
 
           <h1 className="mt-3 font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.06]">
             {PROFILE_DATA.name}.
-            <span className="block text-studio-gradient">
-              Full-Stack &amp; Algorithms.
-            </span>
+            <span className="block text-studio-gradient">Full-Stack &amp; Algorithms.</span>
           </h1>
 
-          <p className="mt-4 text-sm text-slate-300/95 leading-relaxed">
-            {PROFILE_DATA.shortBio}
-          </p>
+          <p className="mt-4 text-sm text-slate-300/95 leading-relaxed">{PROFILE_DATA.shortBio}</p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
             <button
